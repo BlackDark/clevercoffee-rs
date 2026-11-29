@@ -63,13 +63,13 @@
       // together and pinned exactly (`=x.y.z`); mixed versions do not link.
       // Patches and minors get separate PRs: a group's labels are the union of its members', so a
       // 0.x minor sharing a PR with patches would carry their `automerge` label.
-      description: "esp-rs stack patches move together, reviewed by hand",
+      description: "esp-rs stack patches move together, automerged",
       matchManagers: ["cargo"],
       matchPackageNames: ["/^esp-/", "/^embassy-/", "trouble-host", "bt-hci", "/^edge-/", "picoserve", "rust-mqtt"],
       matchUpdateTypes: ["patch", "pin", "digest"],
       groupName: "esp-rs stack (patch)",
       groupSlug: "esp-rs-patch",
-      automerge: false,
+      automerge: true,
     },
     {
       description: "esp-rs stack minors move together, reviewed by hand",

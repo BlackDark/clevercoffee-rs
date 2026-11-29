@@ -61,11 +61,23 @@
     {
       // esp-hal, esp-rtos, esp-radio, esp-bootloader-esp-idf, esp-storage, ... are released
       // together and pinned exactly (`=x.y.z`); mixed versions do not link.
-      description: "esp-rs stack moves together, reviewed by hand",
+      // Patches and minors get separate PRs: a group's labels are the union of its members', so a
+      // 0.x minor sharing a PR with patches would carry their `automerge` label.
+      description: "esp-rs stack patches move together, reviewed by hand",
       matchManagers: ["cargo"],
       matchPackageNames: ["/^esp-/", "/^embassy-/", "trouble-host", "bt-hci", "/^edge-/", "picoserve", "rust-mqtt"],
-      groupName: "esp-rs stack",
-      groupSlug: "esp-rs",
+      matchUpdateTypes: ["patch", "pin", "digest"],
+      groupName: "esp-rs stack (patch)",
+      groupSlug: "esp-rs-patch",
+      automerge: false,
+    },
+    {
+      description: "esp-rs stack minors move together, reviewed by hand",
+      matchManagers: ["cargo"],
+      matchPackageNames: ["/^esp-/", "/^embassy-/", "trouble-host", "bt-hci", "/^edge-/", "picoserve", "rust-mqtt"],
+      matchUpdateTypes: ["minor"],
+      groupName: "esp-rs stack (minor)",
+      groupSlug: "esp-rs-minor",
       automerge: false,
     },
     {

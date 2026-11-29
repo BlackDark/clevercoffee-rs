@@ -61,11 +61,34 @@
     {
       // esp-hal, esp-rtos, esp-radio, esp-bootloader-esp-idf, esp-storage, ... are released
       // together and pinned exactly (`=x.y.z`); mixed versions do not link.
-      description: "esp-rs stack moves together, reviewed by hand",
+      // Labels are the union over a group's members and cannot be cleared, so 0.x minors (no
+      // `automerge` label from renovate-base) must not share a PR with labeled updates.
+      description: "esp-rs stack: patches and stable minors move together, automerged",
       matchManagers: ["cargo"],
       matchPackageNames: ["/^esp-/", "/^embassy-/", "trouble-host", "bt-hci", "/^edge-/", "picoserve", "rust-mqtt"],
+      matchUpdateTypes: ["patch", "pin", "digest"],
       groupName: "esp-rs stack",
       groupSlug: "esp-rs",
+      automerge: true,
+    },
+    {
+      description: "esp-rs stack: stable minors join the automerged group",
+      matchManagers: ["cargo"],
+      matchPackageNames: ["/^esp-/", "/^embassy-/", "trouble-host", "bt-hci", "/^edge-/", "picoserve", "rust-mqtt"],
+      matchUpdateTypes: ["minor"],
+      matchCurrentVersion: "!/^v?0\\./",
+      groupName: "esp-rs stack",
+      groupSlug: "esp-rs",
+      automerge: true,
+    },
+    {
+      description: "esp-rs stack: 0.x minors move together, reviewed by hand",
+      matchManagers: ["cargo"],
+      matchPackageNames: ["/^esp-/", "/^embassy-/", "trouble-host", "bt-hci", "/^edge-/", "picoserve", "rust-mqtt"],
+      matchUpdateTypes: ["minor"],
+      matchCurrentVersion: "/^v?0\\./",
+      groupName: "esp-rs stack (0.x minor)",
+      groupSlug: "esp-rs-0x-minor",
       automerge: false,
     },
     {

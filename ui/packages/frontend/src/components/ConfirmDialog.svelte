@@ -36,11 +36,11 @@
       if (busy) event.preventDefault();
     }}
   >
-    <Dialog.Header
-      ><Dialog.Title>{title}</Dialog.Title><Dialog.Description
-        >{description}</Dialog.Description
-      ></Dialog.Header
-    >
+    <Dialog.Header>
+      <Dialog.Title>{title}</Dialog.Title><Dialog.Description>
+        {description}
+      </Dialog.Description>
+    </Dialog.Header>
     {#if children}<div class="max-h-72 overflow-auto">
         {@render children()}
       </div>{/if}
@@ -50,14 +50,17 @@
         disabled={busy}
         onclick={() => {
           open = false;
-        }}><X size={16} />{m.confirm_cancel()}</Button
+        }}
       >
+        <X size={16} />{m.confirm_cancel()}
+      </Button>
       <Button
         variant={destructive ? "destructive" : "default"}
         disabled={busy}
         onclick={confirm}
-        ><Check size={16} />{busy ? m.confirm_working() : label}</Button
       >
+        <Check size={16} />{busy ? m.confirm_working() : label}
+      </Button>
     </Dialog.Footer>
   </Dialog.Content>
 </Dialog.Root>

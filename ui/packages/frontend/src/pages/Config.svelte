@@ -116,8 +116,9 @@
     >
       <Tabs.List>
         {#each ["behavior", "system", "hardware"] as category}
-          <Tabs.Trigger value={category}>{categoryLabel(category)}</Tabs.Trigger
-          >
+          <Tabs.Trigger value={category}>
+            {categoryLabel(category)}
+          </Tabs.Trigger>
         {/each}
       </Tabs.List>
     </Tabs.Root>
@@ -137,27 +138,32 @@
 {#if filter === "hardware"}<Alert.Root
     variant="warning"
     class="mb-4"
-    ><AlertTriangle size={18} /><Alert.Description class="text-inherit">
+  >
+    <AlertTriangle size={18} /><Alert.Description class="text-inherit">
       <span>{m.config_hardware_warning()}</span>
-    </Alert.Description></Alert.Root
-  >{/if}
+    </Alert.Description>
+  </Alert.Root>{/if}
 
-{#if reboot}<Alert.Root class="mb-4"
-    ><Alert.Description>
+{#if reboot}<Alert.Root class="mb-4">
+    <Alert.Description>
       {m.config_reboot_needed()}
-    </Alert.Description><Alert.Action class="flex gap-2"
-      ><Button
+    </Alert.Description><Alert.Action class="flex gap-2">
+      <Button
         href="#/system"
         variant="outline"
-        size="sm">{m.config_restart_in_system()}</Button
-      ><Button
+        size="sm"
+      >
+        {m.config_restart_in_system()}
+      </Button><Button
         type="button"
         variant="ghost"
         size="sm"
-        onclick={() => (reboot = false)}>{m.config_dismiss()}</Button
-      ></Alert.Action
-    ></Alert.Root
-  >{/if}
+        onclick={() => (reboot = false)}
+      >
+        {m.config_dismiss()}
+      </Button>
+    </Alert.Action>
+  </Alert.Root>{/if}
 {#if machine.parameters.isPending}<div
     role="status"
     aria-label={m.config_loading_parameters()}
@@ -168,17 +174,22 @@
     role="alert"
     variant="destructive"
     class="mb-4"
-    ><Alert.Description>
+  >
+    <Alert.Description>
       {machine.parameters.error.message}
-    </Alert.Description><Alert.Action
-      ><Button
+    </Alert.Description><Alert.Action>
+      <Button
         type="button"
         variant="outline"
         size="sm"
-        onclick={() => machine.parameters.refetch()}>{m.config_retry()}</Button
-      ></Alert.Action
-    ></Alert.Root
-  >{:else if !groups2[filter]}<p>{m.config_unknown_category()}</p>{:else}
+        onclick={() => machine.parameters.refetch()}
+      >
+        {m.config_retry()}
+      </Button>
+    </Alert.Action>
+  </Alert.Root>{:else if !groups2[filter]}<p>
+    {m.config_unknown_category()}
+  </p>{:else}
   <form
     onsubmit={(e) => {
       e.preventDefault();
@@ -186,9 +197,9 @@
     }}
   >
     {#each [...sections, ...(filter === "system" && unmapped.length ? [{ key: "other", label: m.config_other_device_parameters, items: unmapped }] : [])] as group}
-      <Card.Root class="min-w-0 parameter-panel"
-        ><Card.Header
-          ><Card.Title
+      <Card.Root class="min-w-0 parameter-panel">
+        <Card.Header>
+          <Card.Title
             role="heading"
             aria-level={2}
           >
@@ -197,16 +208,17 @@
               class:purple={/pid|mqtt/i.test(group.key)}
               class:amber={/power|relay|switch/i.test(group.key)}
               class:teal={/brew|water|maintenance|scale/i.test(group.key)}
-              ><Settings2 size={19} /></span
-            >{group.label()}
-          </Card.Title><Card.Action
-            ><Badge variant="secondary"
-              >{group.items.length === 1
+            >
+              <Settings2 size={19} />
+            </span>{group.label()}
+          </Card.Title><Card.Action>
+            <Badge variant="secondary">
+              {group.items.length === 1
                 ? m.config_setting({ count: group.items.length })
-                : m.config_settings({ count: group.items.length })}</Badge
-            ></Card.Action
-          ></Card.Header
-        ><Card.Content>
+                : m.config_settings({ count: group.items.length })}
+            </Badge>
+          </Card.Action>
+        </Card.Header><Card.Content>
           <div class="parameter-grid">
             {#each group.items as parameter (parameter.name)}{@const enabled =
                 areRequiredParametersMet(parameter, parameters)}
@@ -215,13 +227,14 @@
                   <Label
                     for={parameter.name}
                     class="font-medium"
-                    >{getParameterLabel(parameter.name) ||
+                  >
+                    {getParameterLabel(parameter.name) ||
                       parameter.name}{#if Object.hasOwn(draft.edits, parameter.name)}<span
                         class="edited-dot"
                         role="img"
                         aria-label={m.config_edited()}
-                      ></span>{/if}</Label
-                  >
+                      ></span>{/if}
+                  </Label>
                   {#if getParameterHelp(parameter.name)}<ParameterHint
                       id={`help-${parameter.name}`}
                       text={(getParameterHelp(parameter.name) ?? "").replace(
@@ -254,22 +267,23 @@
               </div>
             {/each}
           </div>
-        </Card.Content></Card.Root
-      >{/each}
+        </Card.Content>
+      </Card.Root>{/each}
     {#if !sections.length && !(filter === "system" && unmapped.length)}<Alert.Root
         class="mb-4"
-        ><Alert.Description>
+      >
+        <Alert.Description>
           {m.config_no_matching_parameters()}
-        </Alert.Description></Alert.Root
-      >{/if}
+        </Alert.Description>
+      </Alert.Root>{/if}
     <div class="save-bar">
-      <span
-        >{changes.length
+      <span>
+        {changes.length
           ? changes.length === 1
             ? m.config_unsaved_change({ count: changes.length })
             : m.config_unsaved_changes({ count: changes.length })
-          : m.config_all_changes_saved()}</span
-      >
+          : m.config_all_changes_saved()}
+      </span>
       <div class="flex gap-2">
         <Button
           type="button"
@@ -278,13 +292,15 @@
             draft.edits = {};
           }}
           disabled={!changes.length || machine.save.isPending}
-          ><RotateCcw size={15} />{m.config_discard()}</Button
-        ><Button
+        >
+          <RotateCcw size={15} />{m.config_discard()}
+        </Button><Button
           type="submit"
           variant="default"
           disabled={!changes.length || machine.save.isPending}
-          ><Save size={15} />{m.config_review_and_save()}</Button
         >
+          <Save size={15} />{m.config_review_and_save()}
+        </Button>
       </div>
     </div>
   </form>
@@ -298,13 +314,14 @@
   label={m.config_save_changes()}
 >
   {#each changes as parameter}<div class="change-row">
-      <strong>{getParameterLabel(parameter.name) || parameter.name}</strong
-      ><span
-        >{displayValue(
+      <strong>
+        {getParameterLabel(parameter.name) || parameter.name}
+      </strong><span>
+        {displayValue(
           parameter,
           machine.parameters.data?.find((p) => p.name === parameter.name)
             ?.value,
-        )} → {displayValue(parameter, parameter.value)}</span
-      >
+        )} → {displayValue(parameter, parameter.value)}
+      </span>
     </div>{/each}
 </ConfirmDialog>

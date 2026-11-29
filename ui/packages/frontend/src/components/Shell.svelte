@@ -114,8 +114,10 @@
       aria-current={active ? "page" : undefined}
       onclick={() => {
         menuOpen = false;
-      }}>{link.label()}</Button
+      }}
     >
+      {link.label()}
+    </Button>
   {/each}
 {/snippet}
 
@@ -125,21 +127,24 @@
     event.preventDefault();
     document.getElementById("main")?.focus();
   }}
-  class="skip-link">{m.shell_skip_to_content()}</a
+  class="skip-link"
 >
+  {m.shell_skip_to_content()}
+</a>
 <div class="app-layout">
   <header class="topbar">
     <a
       href="#/"
       class="brand"
       aria-label="CleverCoffee"
-      ><img
+    >
+      <img
         src={`${import.meta.env.BASE_URL}favicon.svg`}
         alt=""
         width="24"
         height="24"
-      /></a
-    >
+      />
+    </a>
     <nav
       aria-label={m.shell_main_nav()}
       class="header-nav"
@@ -150,15 +155,16 @@
       <span
         class="connection-status"
         aria-label={m.shell_device_connection()}
-        ><span
+      >
+        <span
           class="status-dot"
           class:offline={machine.status.isError}
         ></span>{machine.status.isPending
           ? m.shell_connecting()
           : machine.status.isError
             ? m.shell_offline()
-            : m.shell_online()}</span
-      >
+            : m.shell_online()}
+      </span>
       <Button
         type="button"
         variant="outline"
@@ -166,8 +172,9 @@
         class="icon-btn"
         onclick={toggleTheme}
         aria-label={dark ? m.shell_theme_light() : m.shell_theme_dark()}
-        >{#if dark}<Sun size={18} />{:else}<Moon size={18} />{/if}</Button
       >
+        {#if dark}<Sun size={18} />{:else}<Moon size={18} />{/if}
+      </Button>
       <Sheet.Root bind:open={menuOpen}>
         <Sheet.Trigger>
           {#snippet child({ props })}
@@ -176,16 +183,18 @@
               variant="outline"
               size="icon"
               class="icon-btn menu-button"
-              aria-label={m.shell_open_menu()}><Menu size={20} /></Button
+              aria-label={m.shell_open_menu()}
             >
+              <Menu size={20} />
+            </Button>
           {/snippet}
         </Sheet.Trigger>
         <Sheet.Content side="right">
           <Sheet.Header>
             <Sheet.Title>{m.shell_menu()}</Sheet.Title>
-            <Sheet.Description class="sr-only"
-              >{m.shell_menu_description()}</Sheet.Description
-            >
+            <Sheet.Description class="sr-only">
+              {m.shell_menu_description()}
+            </Sheet.Description>
           </Sheet.Header>
           <nav
             aria-label={m.shell_main_nav()}
@@ -205,29 +214,35 @@
         role="alert"
         variant="destructive"
         class="mb-4"
-        ><Alert.Description>
+      >
+        <Alert.Description>
           {m.shell_device_unreachable()}
-        </Alert.Description><Alert.Action
-          ><Button
+        </Alert.Description><Alert.Action>
+          <Button
             type="button"
             variant="outline"
             size="sm"
-            onclick={() => machine.status.refetch()}>{m.shell_retry()}</Button
-          ></Alert.Action
-        ></Alert.Root
-      >{/if}
+            onclick={() => machine.status.refetch()}
+          >
+            {m.shell_retry()}
+          </Button>
+        </Alert.Action>
+      </Alert.Root>{/if}
     {#if machine.status.data?.backflushReminderDue && route !== "/"}<Alert.Root
         class="mb-4"
-        ><Alert.Description>
+      >
+        <Alert.Description>
           {m.shell_backflush_reminder({
             shots: machine.status.data.shotsSinceBackflush ?? 0,
           })}
           <a
             class="text-primary underline underline-offset-4"
-            href="#/">{m.shell_view_maintenance()}</a
+            href="#/"
           >
-        </Alert.Description></Alert.Root
-      >{/if}
+            {m.shell_view_maintenance()}
+          </a>
+        </Alert.Description>
+      </Alert.Root>{/if}
     {#if route === "/"}<Home
         {dark}
       />{:else if route.startsWith("/config/")}<Config
@@ -239,8 +254,10 @@
       </h1>
       <Button
         href="#/"
-        variant="default">{m.shell_back_to_dashboard()}</Button
-      >{/if}
+        variant="default"
+      >
+        {m.shell_back_to_dashboard()}
+      </Button>{/if}
     <footer>CleverCoffee</footer>
   </main>
 </div>

@@ -56,30 +56,34 @@
   }
 </script>
 
-<Card.Root class="min-w-0 mt-6"
-  ><Card.Header
-    ><Card.Title
+<Card.Root class="min-w-0 mt-6">
+  <Card.Header>
+    <Card.Title
       role="heading"
-      aria-level={2}>{m.ota_firmware_update()}</Card.Title
-    ><Card.Description>
+      aria-level={2}
+    >
+      {m.ota_firmware_update()}
+    </Card.Title><Card.Description>
       {m.ota_firmware_update_desc()}
-    </Card.Description><Card.Action class="text-muted-foreground"
-      ><HardDrive size={20} /></Card.Action
-    ></Card.Header
-  ><Card.Content>
+    </Card.Description><Card.Action class="text-muted-foreground">
+      <HardDrive size={20} />
+    </Card.Action>
+  </Card.Header><Card.Content>
     <Alert.Root
       variant="warning"
       class="mb-4"
-      ><TriangleAlert size={18} /><Alert.Description class="text-inherit">
-        {m.ota_keep_powered()}
-      </Alert.Description></Alert.Root
     >
+      <TriangleAlert size={18} /><Alert.Description class="text-inherit">
+        {m.ota_keep_powered()}
+      </Alert.Description>
+    </Alert.Root>
     <div class="max-w-sm">
       <Label
         for="ota-file"
         class="font-medium flex gap-2 items-center mb-3"
-        ><Upload size={17} />{m.ota_firmware_file()}</Label
-      ><Input
+      >
+        <Upload size={17} />{m.ota_firmware_file()}
+      </Label><Input
         id="ota-file"
         type="file"
         class="mb-3"
@@ -91,27 +95,30 @@
         variant="default"
         disabled={!file || busy || status.isError || status.isPending}
         onclick={() => (open = true)}
-        ><Upload size={16} />{upload.isPending
-          ? m.ota_updating()
-          : m.ota_upload_update()}</Button
       >
+        <Upload size={16} />{upload.isPending
+          ? m.ota_updating()
+          : m.ota_upload_update()}
+      </Button>
     </div>
     {#if status.isError}<Alert.Root
         role="alert"
         variant="destructive"
         class="mb-4"
-        ><Alert.Description>
+      >
+        <Alert.Description>
           {m.ota_status_unavailable()}
-        </Alert.Description><Alert.Action
-          ><Button
+        </Alert.Description><Alert.Action>
+          <Button
             type="button"
             variant="outline"
             size="sm"
             onclick={() => status.refetch()}
-            ><RefreshCw size={16} />{m.ota_retry()}</Button
-          ></Alert.Action
-        ></Alert.Root
-      >{/if}
+          >
+            <RefreshCw size={16} />{m.ota_retry()}
+          </Button>
+        </Alert.Action>
+      </Alert.Root>{/if}
     {#if busy || (status.data?.status !== "idle" && status.data)}<div
         class="mt-5"
         role="status"
@@ -127,8 +134,8 @@
             {status.data.error}
           </p>{/if}
       </div>{/if}
-  </Card.Content></Card.Root
->
+  </Card.Content>
+</Card.Root>
 <ConfirmDialog
   bind:open
   title={m.ota_install_title()}

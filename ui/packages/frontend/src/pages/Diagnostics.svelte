@@ -83,21 +83,23 @@
     role="status"
     variant="warning"
     class="mb-4"
-    ><AlertTriangle size={18} /><Alert.Description class="text-inherit"
-      >{m.diag_stream_retrying({
-        seconds: RECONNECT_MS / 1000,
-      })}</Alert.Description
-    ></Alert.Root
   >
+    <AlertTriangle size={18} /><Alert.Description class="text-inherit">
+      {m.diag_stream_retrying({
+        seconds: RECONNECT_MS / 1000,
+      })}
+    </Alert.Description>
+  </Alert.Root>
 {:else if stream === "invalid"}
   <Alert.Root
     role="alert"
     variant="destructive"
     class="mb-4"
-    ><Info size={18} /><Alert.Description
-      >{m.diag_invalid_metrics()}</Alert.Description
-    ></Alert.Root
   >
+    <Info size={18} /><Alert.Description>
+      {m.diag_invalid_metrics()}
+    </Alert.Description>
+  </Alert.Root>
 {/if}
 
 {#if metrics}
@@ -106,12 +108,14 @@
       <Card.Header>
         <Card.Title
           role="heading"
-          aria-level={2}>{m.diag_device()}</Card.Title
+          aria-level={2}
         >
+          {m.diag_device()}
+        </Card.Title>
         <Card.Description>{m.diag_device_description()}</Card.Description>
-        <Card.Action class="text-muted-foreground"
-          ><Activity size={20} /></Card.Action
-        >
+        <Card.Action class="text-muted-foreground">
+          <Activity size={20} />
+        </Card.Action>
       </Card.Header>
       <Card.Content>
         <dl>
@@ -140,8 +144,10 @@
       <Card.Header>
         <Card.Title
           role="heading"
-          aria-level={2}>{m.diag_memory()}</Card.Title
+          aria-level={2}
         >
+          {m.diag_memory()}
+        </Card.Title>
         <Card.Description>{m.diag_memory_description()}</Card.Description>
       </Card.Header>
       <Card.Content>
@@ -167,8 +173,10 @@
       <Card.Header>
         <Card.Title
           role="heading"
-          aria-level={2}>{m.diag_control_loop()}</Card.Title
+          aria-level={2}
         >
+          {m.diag_control_loop()}
+        </Card.Title>
         <Card.Description>{m.diag_control_loop_description()}</Card.Description>
       </Card.Header>
       <Card.Content>
@@ -190,8 +198,10 @@
       <Card.Header>
         <Card.Title
           role="heading"
-          aria-level={2}>{m.diag_sensors()}</Card.Title
+          aria-level={2}
         >
+          {m.diag_sensors()}
+        </Card.Title>
         <Card.Description>{m.diag_sensors_description()}</Card.Description>
       </Card.Header>
       <Card.Content>
@@ -219,8 +229,10 @@
       <Card.Header>
         <Card.Title
           role="heading"
-          aria-level={2}>{m.diag_settings_and_log()}</Card.Title
+          aria-level={2}
         >
+          {m.diag_settings_and_log()}
+        </Card.Title>
         <Card.Description>{m.diag_settings_description()}</Card.Description>
       </Card.Header>
       <Card.Content>
@@ -238,8 +250,10 @@
         </dl>
         <a
           class="mt-3 inline-block text-sm underline"
-          href={`${API_BASE_URL}${API_ROUTES.LOGS}`}>{m.diag_open_the_log()}</a
+          href={`${API_BASE_URL}${API_ROUTES.LOGS}`}
         >
+          {m.diag_open_the_log()}
+        </a>
       </Card.Content>
     </Card.Root>
   </div>

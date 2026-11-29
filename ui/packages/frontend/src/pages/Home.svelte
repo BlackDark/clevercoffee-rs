@@ -115,21 +115,22 @@
 <h1 class="sr-only">{m.home_title()}</h1>
 
 <div class="home-grid">
-  <Card.Root class="min-w-0"
-    ><Card.Header
-      ><Card.Title
+  <Card.Root class="min-w-0">
+    <Card.Header>
+      <Card.Title
         role="heading"
         aria-level={2}
-        ><Activity size={20} />{m.home_machine_status()}</Card.Title
-      ><Card.Action
-        ><Badge variant="secondary"
-          ><span
+      >
+        <Activity size={20} />{m.home_machine_status()}
+      </Card.Title><Card.Action>
+        <Badge variant="secondary">
+          <span
             class="status-dot"
             class:offline={stream !== "live"}
-          ></span>{streamText[stream]()}</Badge
-        ></Card.Action
-      ></Card.Header
-    ><Card.Content>
+          ></span>{streamText[stream]()}
+        </Badge>
+      </Card.Action>
+    </Card.Header><Card.Content>
       <div class="machine-metrics">
         <div>
           <div class="stat-label">
@@ -185,20 +186,23 @@
           /><Button
             type="submit"
             variant="default"
-            disabled={machine.save.isPending || !target}>{m.home_save()}</Button
+            disabled={machine.save.isPending || !target}
           >
+            {m.home_save()}
+          </Button>
         </div>
       </form>
-    </Card.Content></Card.Root
-  >
-  <Card.Root class="min-w-0"
-    ><Card.Header
-      ><Card.Title
+    </Card.Content>
+  </Card.Root>
+  <Card.Root class="min-w-0">
+    <Card.Header>
+      <Card.Title
         role="heading"
         aria-level={2}
-        ><Power size={20} />{m.home_machine_functions()}</Card.Title
-      ></Card.Header
-    ><Card.Content>
+      >
+        <Power size={20} />{m.home_machine_functions()}
+      </Card.Title>
+    </Card.Header><Card.Content>
       {#each [{ label: m.home_pid_heating(), route: "/pid", on: machine.status.data?.pidEnabled ?? !!machine.parameters.data?.find((p) => p.name === "pid.enabled")?.value }, { label: m.home_steam_mode(), route: "/steam", on: machine.status.data?.steamMode }] as control}
         <div class="control-row">
           <div>
@@ -222,8 +226,9 @@
             machine.status.isError ||
             machine.status.isPending}
           onclick={() => machine.run("/backflush")}
-          >{m.home_toggle_backflush()}</Button
         >
+          {m.home_toggle_backflush()}
+        </Button>
       </div>
       {#if machine.parameters.data?.some((p) => p.name === "hardware.sensors.scale.enabled" && !!p.value)}<div
           class="flex gap-2 mt-4"
@@ -233,24 +238,28 @@
             variant="outline"
             disabled={machine.command.isPending}
             onclick={() => machine.run("/scale/tare")}
-            >{m.home_tare_scale()}</Button
-          ><Button
+          >
+            {m.home_tare_scale()}
+          </Button><Button
             type="button"
             variant="outline"
             disabled={machine.command.isPending}
             onclick={() => machine.run("/scale/calibration")}
-            >{m.home_calibrate_scale()}</Button
           >
+            {m.home_calibrate_scale()}
+          </Button>
         </div>{/if}
-    </Card.Content></Card.Root
-  >
-  <Card.Root class="min-w-0 maintenance-panel"
-    ><Card.Header
-      ><Card.Title
+    </Card.Content>
+  </Card.Root>
+  <Card.Root class="min-w-0 maintenance-panel">
+    <Card.Header>
+      <Card.Title
         role="heading"
-        aria-level={2}><Droplets size={20} />{m.home_maintenance()}</Card.Title
-      ></Card.Header
-    ><Card.Content>
+        aria-level={2}
+      >
+        <Droplets size={20} />{m.home_maintenance()}
+      </Card.Title>
+    </Card.Header><Card.Content>
       <div class="maintenance-number">
         {shots}<span> / {threshold}</span>
       </div>
@@ -269,13 +278,14 @@
         class="mt-4"
         disabled={machine.command.isPending}
         onclick={() => machine.run("/maintenance/reset-backflush-counter")}
-        ><RotateCcw size={15} />{m.home_reset_counter()}</Button
       >
-    </Card.Content></Card.Root
-  >
-  <Card.Root class="min-w-0 chart-panel"
-    ><Card.Header
-      ><Card.Title
+        <RotateCcw size={15} />{m.home_reset_counter()}
+      </Button>
+    </Card.Content>
+  </Card.Root>
+  <Card.Root class="min-w-0 chart-panel">
+    <Card.Header>
+      <Card.Title
         role="heading"
         aria-level={2}
       >
@@ -283,31 +293,34 @@
           size={20}
           class="temperature-icon"
         />{m.home_temperature_history()}
-      </Card.Title></Card.Header
-    ><Card.Content>
+      </Card.Title>
+    </Card.Header><Card.Content>
       {#if history.isError}<Alert.Root
           role="alert"
           variant="destructive"
           class="mb-4"
-          ><Alert.Description>
+        >
+          <Alert.Description>
             {m.home_history_unavailable()}
-          </Alert.Description><Alert.Action
-            ><Button
+          </Alert.Description><Alert.Action>
+            <Button
               type="button"
               variant="outline"
               size="sm"
-              onclick={() => history.refetch()}>{m.home_retry()}</Button
-            ></Alert.Action
-          ></Alert.Root
-        >{/if}<Chart
+              onclick={() => history.refetch()}
+            >
+              {m.home_retry()}
+            </Button>
+          </Alert.Action>
+        </Alert.Root>{/if}<Chart
         data={temperatureChart}
         {dark}
       />
-    </Card.Content></Card.Root
-  >
-  <Card.Root class="min-w-0 chart-panel"
-    ><Card.Header
-      ><Card.Title
+    </Card.Content>
+  </Card.Root>
+  <Card.Root class="min-w-0 chart-panel">
+    <Card.Header>
+      <Card.Title
         role="heading"
         aria-level={2}
       >
@@ -315,13 +328,13 @@
           size={20}
           class="heater-icon"
         />{m.home_heater_power_history()}
-      </Card.Title></Card.Header
-    ><Card.Content>
+      </Card.Title>
+    </Card.Header><Card.Content>
       <Chart
         data={heaterChart}
         kind="heater"
         {dark}
       />
-    </Card.Content></Card.Root
-  >
+    </Card.Content>
+  </Card.Root>
 </div>

@@ -28,9 +28,9 @@
             ? "border-blue-200 bg-blue-50 text-blue-600 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300"
             : "text-muted-foreground"}
         >
-          <Info size={16} />{#if unavailable}<span
-              >{m.param_disabled_label()}</span
-            >{/if}
+          <Info size={16} />{#if unavailable}<span>
+              {m.param_disabled_label()}
+            </span>{/if}
         </Button>
       {/snippet}
     </Tooltip.Trigger>

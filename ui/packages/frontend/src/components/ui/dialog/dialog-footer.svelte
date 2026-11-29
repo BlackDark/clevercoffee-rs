@@ -31,8 +31,10 @@
       {#snippet child({ props })}
         <Button
           variant="outline"
-          {...props}>{m.ui_close()}</Button
+          {...props}
         >
+          {m.ui_close()}
+        </Button>
       {/snippet}
     </DialogPrimitive.Close>
   {/if}

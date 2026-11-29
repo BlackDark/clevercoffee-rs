@@ -18,8 +18,8 @@
     <p>{m.about_subtitle()}</p>
   </div>
 </div>
-<Card.Root class="min-w-0 mb-6"
-  ><Card.Content>
+<Card.Root class="min-w-0 mb-6">
+  <Card.Content>
     <Coffee
       size={40}
       class="text-primary mb-6"
@@ -27,8 +27,10 @@
     <Card.Title
       role="heading"
       aria-level={2}
-      class="text-2xl mb-3">{m.about_tagline()}</Card.Title
+      class="text-2xl mb-3"
     >
+      {m.about_tagline()}
+    </Card.Title>
     <p class="text-muted-foreground leading-relaxed">
       {m.about_body()}
     </p>
@@ -40,33 +42,43 @@
         variant="default"
         href="https://clevercoffee.de/"
         target="_blank"
-        rel="noreferrer">CleverCoffee <ExternalLink size={15} /></Button
-      ><Button
+        rel="noreferrer"
+      >
+        CleverCoffee <ExternalLink size={15} />
+      </Button><Button
         variant="outline"
         href="https://github.com/BlackDark/clevercoffee-rs"
         target="_blank"
-        rel="noreferrer">{m.about_this_project()}</Button
-      ><Button
+        rel="noreferrer"
+      >
+        {m.about_this_project()}
+      </Button><Button
         variant="outline"
         href="https://github.com/rancilio-pid/clevercoffee"
         target="_blank"
-        rel="noreferrer">{m.about_upstream()}</Button
-      ><Button
+        rel="noreferrer"
+      >
+        {m.about_upstream()}
+      </Button><Button
         variant="outline"
         href="https://discord.gg/Kq5RFznuU4"
         target="_blank"
-        rel="noreferrer">{m.about_community()}</Button
+        rel="noreferrer"
       >
+        {m.about_community()}
+      </Button>
     </div>
-  </Card.Content></Card.Root
->
-<Card.Root class="min-w-0"
-  ><Card.Header
-    ><Card.Title
+  </Card.Content>
+</Card.Root>
+<Card.Root class="min-w-0">
+  <Card.Header>
+    <Card.Title
       role="heading"
-      aria-level={2}>{m.about_language()}</Card.Title
-    ><Card.Description>{m.about_language_desc()}</Card.Description></Card.Header
-  ><Card.Content>
+      aria-level={2}
+    >
+      {m.about_language()}
+    </Card.Title><Card.Description>{m.about_language_desc()}</Card.Description>
+  </Card.Header><Card.Content>
     <SelectField
       id="ui-language"
       label={m.about_language()}
@@ -74,5 +86,5 @@
       options={languageOptions}
       onchange={changeLanguage}
     />
-  </Card.Content></Card.Root
->
+  </Card.Content>
+</Card.Root>

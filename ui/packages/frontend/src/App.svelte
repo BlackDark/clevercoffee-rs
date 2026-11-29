@@ -10,7 +10,6 @@
   });
 </script>
 
-<QueryClientProvider {client}
-  ><Tooltip.Provider delayDuration={150}><Shell /></Tooltip.Provider
-  ></QueryClientProvider
->
+<QueryClientProvider {client}>
+  <Tooltip.Provider delayDuration={150}><Shell /></Tooltip.Provider>
+</QueryClientProvider>

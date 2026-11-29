@@ -50,7 +50,7 @@ cc-hx711 = { path = "../crates/hx711", optional = true }
 cc-abp2 = { path = "../crates/abp2", optional = true }
 cc-blescale = { path = "../crates/blescale", optional = true }
 
-esp-hal = { version = "=1.2.2", features = ["log-04", "unstable"] }
+esp-hal = { version = "=1.2.3", features = ["log-04", "unstable"] }
 esp-rtos = { version = "=0.4.0", features = ["esp-radio", "esp-alloc", "embassy", "log-04"] }
 esp-radio = { version = "=1.0.0-beta.1", features = ["wifi", "esp-alloc", "unstable", "log-04"] }
 esp-bootloader-esp-idf = { version = "=0.6.0", features = ["log-04"] }
@@ -78,11 +78,11 @@ log = "=0.4.35"
 postcard = { version = "=1.2.0", default-features = false, features = ["heapless"] }
 serde = { version = "=1.0.229", default-features = false, features = ["derive"] }
 picoserve = { version = "=0.21.0", features = ["embassy"] }
-edge-captive = "=0.8.0"
-edge-dhcp = "=0.8.0"
-edge-mdns = "=0.8.0"
+edge-captive = "=0.8.1"
+edge-dhcp = "=0.8.1"
+edge-mdns = "=0.9.0"
 edge-nal = "=0.7.0"
-edge-nal-embassy = "=0.9.0"
+edge-nal-embassy = "=0.9.1"
 rand_core = "=0.10.1"
 rust-mqtt = { version = "=0.6.0", default-features = false, features = ["v5", "alloc"], optional = true }
 trouble-host = { version = "=0.7.0", features = ["central", "gatt", "scan"], optional = true }

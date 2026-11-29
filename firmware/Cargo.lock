@@ -615,9 +615,9 @@ dependencies = [
 
 [[package]]
 name = "edge-captive"
-version = "0.8.0"
+version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "40b33a9eb1a9d1a7357afdd83b85e8134bed8ef5e2d00ccb05cb6b1e8168e698"
+checksum = "a8ab83a1728c5b0681d9f58acdb3f3641b6c934e913c44d8aac6010d4928fa1e"
 dependencies = [
  "domain",
  "edge-nal",
@@ -625,9 +625,9 @@ dependencies = [
 
 [[package]]
 name = "edge-dhcp"
-version = "0.8.0"
+version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f7a6f957c944e22c2c1904618863702e8af302953454ac738e6df0c7038c4d88"
+checksum = "72a85abe9cf76f12cd34be0de553f710a70604d05ecff326814bc10dded00db9"
 dependencies = [
  "edge-nal",
  "edge-raw",
@@ -640,9 +640,9 @@ dependencies = [
 
 [[package]]
 name = "edge-mdns"
-version = "0.8.0"
+version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d4c32f19b7b4fb455e0bc270bcfe8ca595813ea935a2606447a32fe99b0b1843"
+checksum = "ecb039f13789309d485dced905585dfbd8b902b5d0e46da819cfb69aba7595f4"
 dependencies = [
  "domain",
  "edge-nal",
@@ -665,13 +665,14 @@ dependencies = [
 
 [[package]]
 name = "edge-nal-embassy"
-version = "0.9.0"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "79ad23a63d41bdda528a3b725ae9119ce58abeea265b41fc7f8b254c8d07b2a2"
+checksum = "21ebe43a0566277ca53a9642e68bf2762db6bf06612bab54fcd0000207b54ddd"
 dependencies = [
  "edge-nal",
  "embassy-futures",
  "embassy-net",
+ "embassy-time",
  "embedded-io-async 0.7.0",
 ]
 
@@ -1058,9 +1059,9 @@ dependencies = [
 
 [[package]]
 name = "esp-hal"
-version = "1.2.2"
+version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c9e3dfd511fed638fe41fdb4595f8c7f0cbb488d0f0cf2bbc063d76d805057cf"
+checksum = "29af83596922b5e0b27aa1498951a6e8e22587b832ca7d1375a8eaaf3f53e5c9"
 dependencies = [
  "bitfield",
  "bytemuck",

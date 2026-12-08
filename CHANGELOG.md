@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.3.2](https://github.com/BlackDark/clevercoffee-rs/compare/v2.3.1...v2.3.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** update all minor updates ([#181](https://github.com/BlackDark/clevercoffee-rs/issues/181)) ([5829c00](https://github.com/BlackDark/clevercoffee-rs/commit/5829c000a0412fccc23c80d7cd5ee7097e03195f))
+* **deps:** update all patch/pin/digest updates ([#180](https://github.com/BlackDark/clevercoffee-rs/issues/180)) ([810b06d](https://github.com/BlackDark/clevercoffee-rs/commit/810b06d2f95ed1614ffc5c41458a088ded33b8b1))
+* **deps:** update rust crate picoserve to v0.21.0 ([#182](https://github.com/BlackDark/clevercoffee-rs/issues/182)) ([9537b88](https://github.com/BlackDark/clevercoffee-rs/commit/9537b88b3f436300103d119cd96daba795c73ba9))
+* **renovate:** keep 0.x esp-rs minors out of the labeled group ([#205](https://github.com/BlackDark/clevercoffee-rs/issues/205)) ([6a5205e](https://github.com/BlackDark/clevercoffee-rs/commit/6a5205e1f0aabf0251bc9c29a40c374383c8eab8))
+
+
+### Refactoring
+
+* **deps:** update dependencies (non-major) ([#193](https://github.com/BlackDark/clevercoffee-rs/issues/193)) ([3762f05](https://github.com/BlackDark/clevercoffee-rs/commit/3762f05d7e78ce5fd21909703a2bba8b992602a6))
+* **deps:** update dependencies (non-major) ([#203](https://github.com/BlackDark/clevercoffee-rs/issues/203)) ([84814a7](https://github.com/BlackDark/clevercoffee-rs/commit/84814a70bd4ac9bee1045963d7240e077ffad496))
+* **deps:** update dependencies (non-major) ([#214](https://github.com/BlackDark/clevercoffee-rs/issues/214)) ([c67a550](https://github.com/BlackDark/clevercoffee-rs/commit/c67a5502e0d2ec2be94e9ff44393d70d677d84cf))
+* **deps:** update esp-rs stack ([9a74ae9](https://github.com/BlackDark/clevercoffee-rs/commit/9a74ae98cf72a86ce23d11027437efd7e2eae139))
+* **deps:** update esp-rs stack ([8514317](https://github.com/BlackDark/clevercoffee-rs/commit/8514317a5745d986ef656d64129fe9d2188defcb))
+
 ## [2.3.1](https://github.com/BlackDark/clevercoffee-rs/compare/v2.3.0...v2.3.1) (2026-11-15)
 
 

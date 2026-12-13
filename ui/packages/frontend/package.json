@@ -44,7 +44,7 @@
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/svelte": "5.4.2",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@typescript/native": "npm:typescript@7.0.2",
     "jsdom": "31.1.0",
     "prettier": "3.10.2",

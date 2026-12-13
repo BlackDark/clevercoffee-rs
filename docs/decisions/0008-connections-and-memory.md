@@ -55,3 +55,7 @@ The web UI answered only in short windows (or not at all, 70 to 190 s after a bo
 
 - smoltcp 0.13 keeps one ARP rate-limit timer for the whole neighbor cache, and smoltcp learns a peer's MAC only from ARP packets, not from the SYN a browser sends. The SYN-ACK to the browser needs an ARP request of its own, and it was refused whenever another socket's request (MQTT, retrying every second) had just started the single timer. Both sockets retry on the same 1 s clock and the MQTT socket comes first in the socket set: the browser starved until MQTT gave up (60 s connect timeout, then 10 s without a socket).
 - The vendored smoltcp keeps one timer per address (four at a time). Test `test_hush_is_per_address`.
+
+## Revision 2026-12-13: `xtensa-lx-rt` no longer vendored
+
+`xtensa-lx-rt` 0.24.0 emits `Reset` as one `global_asm!` block, the fix the vendored copy carried. The vendored crates are now `smoltcp` and `embassy-net`, both for the listen backlog.

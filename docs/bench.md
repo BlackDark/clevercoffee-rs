@@ -88,7 +88,7 @@ What the first run on a chip (2026-10-23) found; each has a fix and, where the l
 
 | Symptom | Cause |
 | --- | --- |
-| RTC watchdog reset loop, `main` never reached | `xtensa-lx-rt`'s `Reset` split over several `global_asm!` blocks that fat LTO reordered (vendored fix) |
+| RTC watchdog reset loop, `main` never reached | `xtensa-lx-rt`'s `Reset` split over several `global_asm!` blocks that fat LTO reordered (fixed in `xtensa-lx-rt` 0.24.0) |
 | Panic "station interface already taken" | the WiFi station interface taken twice (MAC read) |
 | "write to the stack guard" on the first big request | the router's stack frame was 22 KB of the 27 KB main stack |
 | Panic "memory allocation failed" under parallel downloads | WiFi driver buffers and per-request copies on a 94 KB heap |

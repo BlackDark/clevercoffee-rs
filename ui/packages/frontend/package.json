@@ -37,9 +37,9 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@inlang/paraglide-js": "3.3.0",
-    "@inlang/plugin-m-function-matcher": "2.4.5",
-    "@inlang/plugin-message-format": "4.6.3",
+    "@inlang/paraglide-js": "3.5.1",
+    "@inlang/plugin-m-function-matcher": "2.4.6",
+    "@inlang/plugin-message-format": "4.6.4",
     "@playwright/test": "1.65.2",
     "@sveltejs/vite-plugin-svelte": "7.3.3",
     "@testing-library/jest-dom": "8.0.0",
@@ -53,7 +53,7 @@
     "shadcn-svelte": "1.8.2",
     "svelte-check": "4.7.9",
     "typescript": "6.0.3",
-    "vite": "8.4.1",
+    "vite": "8.4.2",
     "vitest": "5.1.2"
   }
 }

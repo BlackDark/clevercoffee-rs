@@ -38,7 +38,7 @@ postcard = { version = "=1.2.0", default-features = false }
 
 # dev-only
 proptest = "=1.12.0"
-tokio = { version = "=1.54.1", features = ["rt", "macros", "net", "time", "io-util"] }
+tokio = { version = "=1.54.2", features = ["rt", "macros", "net", "time", "io-util"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

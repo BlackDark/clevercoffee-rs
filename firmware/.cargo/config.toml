@@ -11,6 +11,9 @@ ESP_LOG = "info"
 # bootloader refuses older chips ("chip revision check failed. Required >= v3.0, found v1.0").
 # 0 builds the errata workarounds of older revisions in: v1.0 boards boot, v3.0 are unaffected.
 ESP_HAL_CONFIG_MIN_CHIP_REVISION = "0"
+XARXA_TCP_SOCKET_COUNT = "6"
+XARXA_TCP_LISTENER_BACKLOG = "8"
+XARXA_UDP_SOCKET_COUNT = "6"
 
 [unstable]
 build-std = ["alloc", "core"]

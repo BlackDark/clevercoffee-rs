@@ -302,7 +302,7 @@ async fn main(spawner: Spawner) -> ! {
     // The station interface is a singleton: borrow it for the MAC and drop it before the
     // stack takes it, or `net::stacks` panics ("station interface already taken").
     let ap_name = net::ap_ssid(esp_radio::wifi::Interface::station().mac_address());
-    let (stacks, sta_runner, ap_runner) = net::stacks(&wifi.hostname, seed);
+    let (stacks, runner) = net::stacks(&wifi.hostname, seed);
     let controller = esp_radio::wifi::WifiController::new(
         p.WIFI,
         // The driver's buffers come from the same heap. Its defaults (10 static RX
@@ -318,15 +318,14 @@ async fn main(spawner: Spawner) -> ! {
     );
     match controller {
         Ok(controller) => {
-            spawner.spawn(net::net_task(sta_runner).unwrap());
-            spawner.spawn(net::net_task(ap_runner).unwrap());
+            spawner.spawn(net::net_task(runner).unwrap());
             static POOL: StaticCell<net::web::Pool> = StaticCell::new();
             let pool: &'static _ = POOL.init(net::web::pool(ble_scale));
             for id in 0..pool.workers {
                 spawner.spawn(net::web::task(id, stacks, pool).unwrap());
             }
-            spawner.spawn(net::portal::dns_task(stacks.ap).unwrap());
-            spawner.spawn(net::portal::dhcp_task(stacks.ap).unwrap());
+            spawner.spawn(net::portal::dns_task(stacks.stack).unwrap());
+            spawner.spawn(net::portal::dhcp_task(stacks.stack).unwrap());
             spawner.spawn(net::mdns::task(stacks.sta, wifi.hostname.clone()).unwrap());
             #[cfg(feature = "mqtt")]
             if mqtt_enabled {

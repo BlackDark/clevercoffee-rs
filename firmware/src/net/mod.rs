@@ -16,8 +16,13 @@ pub mod mdns;
 use core::net::Ipv4Addr;
 
 use embassy_futures::select::{Either, select};
-use embassy_net::tcp::{PendingConnection, TcpListener};
-use embassy_net::{Ipv4Cidr, Runner, Stack, StackResources, StaticConfigV4};
+use embassy_net::iface::Iface;
+use embassy_net::iface::dhcpv4::DhcpConfig;
+use embassy_net::tcp::TcpListener;
+use embassy_net::wire::{IpAddr, IpCidr, Ipv4Cidr};
+use embassy_net::{Runner, Stack, StackStorage, StaticPool};
+use embassy_sync::blocking_mutex::raw::NoopRawMutex;
+use embassy_sync::mutex::Mutex;
 use embassy_time::{Duration, Instant, Timer};
 use esp_radio::wifi::{
     AuthenticationMethodConfig, Config as WifiConfig, Interface, WifiController, ap, ap::AccessPointConfig,
@@ -37,16 +42,13 @@ pub const AP_FALLBACK_AFTER: Duration = Duration::from_secs(120);
 pub const STATION_RETRY_WITH_AP: Duration = Duration::from_secs(60);
 
 pub struct Stacks {
-    pub sta: Stack<'static>,
-    pub ap: Stack<'static>,
+    pub stack: Stack<'static>,
+    pub sta: Iface<'static>,
+    pub ap: Iface<'static>,
     /// Port 80 on each network: connection requests wait here for an HTTP worker.
-    pub sta_http: TcpListener<'static>,
-    pub ap_http: TcpListener<'static>,
+    pub sta_http: Mutex<NoopRawMutex, TcpListener<'static>>,
+    pub ap_http: Mutex<NoopRawMutex, TcpListener<'static>>,
 }
-
-/// Connection requests a network holds for the HTTP workers. A page load opens about
-/// eight connections, a second tab as many again.
-const HTTP_BACKLOG: usize = 8;
 
 /// What the WiFi task needs from the config, read once at boot.
 pub struct WifiSettings {
@@ -96,47 +98,46 @@ macro_rules! mk_static {
     }};
 }
 
-/// Builds both IP stacks; returns them with their runners.
-pub fn stacks(
-    hostname: &str,
-    seed: u64,
-) -> (
-    &'static Stacks,
-    Runner<'static, Interface>,
-    Runner<'static, Interface>,
-) {
-    let mut dhcp = embassy_net::DhcpConfig::default();
-    dhcp.hostname = hostname.try_into().ok();
-    let (sta, sta_runner) = embassy_net::new(
-        Interface::station(),
-        embassy_net::Config::dhcpv4(dhcp),
-        mk_static!(StackResources<10>, StackResources::new()),
-        seed,
-    );
-    let (ap, ap_runner) = embassy_net::new(
-        Interface::access_point(),
-        embassy_net::Config::ipv4_static(StaticConfigV4 {
-            address: Ipv4Cidr::new(AP_IP, 24),
-            gateway: Some(AP_IP),
-            dns_servers: heapless::Vec::new(),
-        }),
-        mk_static!(StackResources<8>, StackResources::new()),
-        seed.rotate_left(17),
-    );
-    // One `mk_static!` per listener: each expands to its own static cell.
-    let sta_backlog = mk_static!([Option<PendingConnection>; HTTP_BACKLOG], [None; HTTP_BACKLOG]);
-    let ap_backlog = mk_static!([Option<PendingConnection>; HTTP_BACKLOG], [None; HTTP_BACKLOG]);
+/// Builds the shared IP stack with station and access point interfaces.
+pub fn stacks(hostname: &str, seed: u64) -> (&'static Stacks, Runner<'static>) {
+    // Heap-allocate the packet pool once at boot so it sits in reclaimed RAM, not static .bss.
+    let pool = alloc::boxed::Box::leak(alloc::boxed::Box::new(StaticPool::<1514, 12, 4>::new()));
+    let (stack, runner) = Stack::new(mk_static!(StackStorage<'static>, StackStorage::new()), pool, seed);
+    let _ = stack.set_hostname(hostname);
+
+    let sta_drv = mk_static!(Interface, Interface::station());
+    let ap_drv = mk_static!(Interface, Interface::access_point());
+    let sta = stack.add_iface_borrowed(sta_drv).expect("sta iface");
+    let ap = stack.add_iface_borrowed(ap_drv).expect("ap iface");
+
+    sta.set_dhcpv4(Some(DhcpConfig::default())).expect("dhcpv4");
+    ap.add_ip_addr(IpCidr::V4(Ipv4Cidr::new(AP_IP, 24)))
+        .expect("ap ip");
+
+    let mut sta_http = TcpListener::new(stack).expect("sta listener");
+    sta_http
+        .bind_to_iface(Some(sta.handle()))
+        .expect("sta bind_to_iface");
+    sta_http.listen(80).expect("sta listen 80");
+
+    let mut ap_http = TcpListener::new(stack).expect("ap listener");
+    ap_http
+        .bind_to_iface(Some(ap.handle()))
+        .expect("ap bind_to_iface");
+    ap_http.listen(80).expect("ap listen 80");
+
     let stacks = Stacks {
+        stack,
         sta,
         ap,
-        sta_http: TcpListener::new(sta, sta_backlog, 80).expect("port 80 is valid"),
-        ap_http: TcpListener::new(ap, ap_backlog, 80).expect("port 80 is valid"),
+        sta_http: Mutex::new(sta_http),
+        ap_http: Mutex::new(ap_http),
     };
-    (mk_static!(Stacks, stacks), sta_runner, ap_runner)
+    (mk_static!(Stacks, stacks), runner)
 }
 
-#[embassy_executor::task(pool_size = 2)]
-pub async fn net_task(mut runner: Runner<'static, Interface>) -> ! {
+#[embassy_executor::task]
+pub async fn net_task(mut runner: Runner<'static>) -> ! {
     runner.run().await
 }
 
@@ -146,7 +147,7 @@ pub async fn wifi_task(
     mut controller: WifiController<'static>,
     w: WifiSettings,
     ap_name: String<32>,
-    sta: Stack<'static>,
+    sta: Iface<'static>,
 ) {
     if w.ssid.is_empty() || w.offline {
         info!("wifi: no network configured, access point {ap_name} open");
@@ -162,11 +163,15 @@ pub async fn wifi_task(
             Ok(_) => {
                 info!("wifi: connected to {}", w.ssid);
                 sta.wait_config_up().await;
-                if let Some(c) = sta.config_v4() {
-                    info!("wifi: address {}", c.address.address());
+                if let Some(ip) = sta.ip_addrs().into_iter().find_map(|a| match a.cidr.address() {
+                    IpAddr::V4(v4) => Some(v4),
+                    #[allow(unreachable_patterns)]
+                    _ => None,
+                }) {
+                    info!("wifi: address {ip}");
                     shared::with(|s| {
                         s.net.wifi_connected = true;
-                        s.net.ip = c.address.address().octets();
+                        s.net.ip = ip.octets();
                     });
                 }
                 if ap_open {

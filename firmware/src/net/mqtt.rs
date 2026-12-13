@@ -11,8 +11,9 @@ use cc_core::{Command, Config};
 use cc_mqtt::{ChangeFilter, ENTITIES, Incoming, Source};
 use embassy_futures::select::{Either, select};
 use embassy_net::Stack;
-use embassy_net::dns::DnsQueryType;
+use embassy_net::iface::Iface;
 use embassy_net::tcp::TcpSocket;
+use embassy_net::wire::DnsType;
 use embassy_time::{Duration, Instant, Timer};
 use heapless::String;
 use log::{info, warn};
@@ -28,7 +29,7 @@ use rust_mqtt::types::{MqttBinary, MqttString, QoS, TopicFilter, TopicName};
 
 use crate::{metrics, shared};
 
-type Mqtt<'a> = Client<'a, 'a, TcpSocket<'a>, AllocBuffer, 1, 1, 1, 0, 0, 0, 0>;
+type Mqtt<'a> = Client<'a, 'a, TcpSocket<'a, 'static>, AllocBuffer, 1, 1, 1, 0, 0, 0, 0>;
 
 const KEEP_ALIVE_S: u16 = 30;
 const RETRY: Duration = Duration::from_secs(10);
@@ -45,23 +46,27 @@ async fn resolve(stack: Stack<'static>, host: &str) -> Option<IpAddr> {
     if let Ok(ip) = host.parse::<Ipv4Addr>() {
         return Some(IpAddr::V4(ip));
     }
-    let addrs = stack.dns_query(host, DnsQueryType::A).await.ok()?;
+    let addrs = stack.dns_query(host, DnsType::A).await.ok()?;
     addrs.first().map(|&a| IpAddr::from(a))
 }
 
 #[embassy_executor::task]
-pub async fn task(stack: Stack<'static>) -> ! {
+pub async fn task(sta: Iface<'static>) -> ! {
     let mut rx = alloc::vec![0u8; 1024];
     let mut tx = alloc::vec![0u8; 2048];
     loop {
-        stack.wait_config_up().await;
+        sta.wait_config_up().await;
         let cfg = shared::with(|s| s.cfg.clone());
-        let Some(ip) = resolve(stack, &cfg.mqtt_broker).await else {
+        let Some(ip) = resolve(sta.stack(), &cfg.mqtt_broker).await else {
             warn!("mqtt: cannot resolve {}", cfg.mqtt_broker);
             Timer::after(RETRY).await;
             continue;
         };
-        let mut socket = TcpSocket::new(stack, &mut rx, &mut tx);
+        let Ok(mut socket) = TcpSocket::new(sta.stack(), &mut rx, &mut tx) else {
+            warn!("mqtt: tcp socket pool full");
+            Timer::after(RETRY).await;
+            continue;
+        };
         socket.set_timeout(Some(Duration::from_secs(u64::from(KEEP_ALIVE_S) * 2)));
         let port = u16::try_from(cfg.mqtt_port).unwrap_or(1883);
         if let Err(e) = socket.connect(SocketAddr::new(ip, port)).await {
@@ -82,7 +87,7 @@ enum End {
     Io,
 }
 
-async fn session(socket: TcpSocket<'_>, cfg: &Config) -> Result<(), End> {
+async fn session(socket: TcpSocket<'_, 'static>, cfg: &Config) -> Result<(), End> {
     let mut status_topic: String<128> = String::new();
     let _ = cc_mqtt::topic(cfg, "status", None, &mut status_topic);
     let mut client_id: String<48> = String::new();

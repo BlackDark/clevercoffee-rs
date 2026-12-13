@@ -5,8 +5,10 @@ use cc_core::history::History;
 use cc_core::{Command, Config, Event, Reply, Status};
 use cc_web::{Asset, Backend, OtaError, OtaStatus};
 use embassy_futures::select::{Either, select};
-use embassy_net::Stack;
-use embassy_net::tcp::{AcceptError, TcpListener, TcpSocket};
+use embassy_net::iface::Iface;
+use embassy_net::tcp::{AcceptError, TcpListener, TcpReader, TcpSocket, TcpWriter};
+use embassy_sync::blocking_mutex::raw::NoopRawMutex;
+use embassy_sync::mutex::Mutex;
 use embassy_time::{Duration, Timer};
 
 use crate::shared::{self, RestartKind};
@@ -167,12 +169,93 @@ static DEVICE: Device = Device;
 /// lost packet costs about a second of TCP retransmission, and a write timeout ends
 /// the connection with a RST (seen under parallel downloads on the bench).
 static CONFIG: picoserve::Config = picoserve::Config::new(picoserve::Timeouts {
-    start_read_request: Duration::from_secs(5),
-    persistent_start_read_request: Duration::from_secs(1),
-    read_request: Duration::from_secs(3),
-    write: Duration::from_secs(5),
+    start_read_request: picoserve::time::Duration::from_secs(5),
+    persistent_start_read_request: picoserve::time::Duration::from_secs(1),
+    read_request: picoserve::time::Duration::from_secs(3),
+    write: picoserve::time::Duration::from_secs(5),
 })
 .close_connection_after_response();
+
+struct XarxaRuntime;
+
+struct EmbassyTimer;
+
+impl picoserve::Timer<XarxaRuntime> for EmbassyTimer {
+    async fn delay(&self, duration: picoserve::time::Duration) {
+        Timer::after(Duration::from_millis(duration.as_millis())).await;
+    }
+}
+
+struct XarxaWriter<'a, 'd>(TcpWriter<'a, 'd>);
+
+impl embedded_io_async::ErrorType for XarxaWriter<'_, '_> {
+    type Error = embassy_net::tcp::Error;
+}
+
+impl embedded_io_async::Write for XarxaWriter<'_, '_> {
+    async fn write(&mut self, buf: &[u8]) -> Result<usize, Self::Error> {
+        self.0.write(buf).await
+    }
+
+    async fn flush(&mut self) -> Result<(), Self::Error> {
+        self.0.flush().await
+    }
+}
+
+impl picoserve::io::Write for XarxaWriter<'_, '_> {
+    async fn write_with<F: FnOnce(picoserve::mem::BorrowedCursor<'_>) -> R, R>(
+        &mut self,
+        f: F,
+    ) -> Result<R, Self::Error> {
+        let mut out = None;
+        self.0
+            .write_with(|buf| {
+                let mut buffer = picoserve::mem::BorrowedBuffer::new(buf);
+                out = Some(f(buffer.unfilled()));
+                buffer.len()
+            })
+            .await?;
+        Ok(out.expect("write_with closure runs on Ok"))
+    }
+}
+
+struct XarxaSocket<'a, 'd>(TcpSocket<'a, 'd>);
+
+impl<'a, 'd> picoserve::io::Socket<XarxaRuntime> for XarxaSocket<'a, 'd> {
+    type Error = embassy_net::tcp::Error;
+    type ReadHalf<'b>
+        = TcpReader<'b, 'd>
+    where
+        Self: 'b;
+    type WriteHalf<'b>
+        = XarxaWriter<'b, 'd>
+    where
+        Self: 'b;
+
+    fn split(&mut self) -> (Self::ReadHalf<'_>, Self::WriteHalf<'_>) {
+        let (r, w) = self.0.split();
+        (r, XarxaWriter(w))
+    }
+
+    async fn abort<T: picoserve::Timer<XarxaRuntime>>(
+        mut self,
+        _timeouts: &picoserve::Timeouts,
+        _timer: &T,
+    ) -> Result<(), picoserve::Error<Self::Error>> {
+        self.0.abort();
+        Ok(())
+    }
+
+    async fn shutdown<T: picoserve::Timer<XarxaRuntime>>(
+        mut self,
+        timeouts: &picoserve::Timeouts,
+        timer: &T,
+    ) -> Result<(), picoserve::Error<Self::Error>> {
+        self.0.close();
+        let _ = timer.run_with_timeout(timeouts.write, self.0.flush()).await;
+        Ok(())
+    }
+}
 
 /// HTTP workers, shared by the home network and the access point: a boot runs one of
 /// them at a time (the device restarts when the home network comes back after the
@@ -220,7 +303,9 @@ const HTTP_BUF: usize = 2048;
 
 /// The network to serve next and its port-80 listener: the home network if its link is
 /// up, else the access point, else whichever comes up first.
-async fn pick(stacks: &'static super::Stacks) -> (Stack<'static>, &'static TcpListener<'static>) {
+async fn pick(
+    stacks: &'static super::Stacks,
+) -> (Iface<'static>, &'static Mutex<NoopRawMutex, TcpListener<'static>>) {
     loop {
         if stacks.sta.is_link_up() {
             return (stacks.sta, &stacks.sta_http);
@@ -243,27 +328,36 @@ pub async fn task(id: usize, stacks: &'static super::Stacks, pool: &'static Pool
     let mut tx = alloc::vec![0; pool.tx_buf];
     let mut http = alloc::vec![0; HTTP_BUF];
     loop {
-        let (stack, listener) = pick(stacks).await;
-        let mut socket = TcpSocket::new(stack, &mut rx, &mut tx);
-        // A client that vanishes mid-handshake would hold the worker in SYN-RECEIVED; the
-        // SYN-ACK is retransmitted after 1 s, so 3 s covers a lost one.
+        let (iface, listener) = pick(stacks).await;
+        let token = {
+            let mut l = listener.lock().await;
+            match select(l.accept(), iface.wait_link_down()).await {
+                Either::First(Ok(tok)) => tok,
+                Either::First(Err(e)) => {
+                    warn!("http {id}: accept: {e:?}");
+                    continue;
+                }
+                Either::Second(()) => continue,
+            }
+        };
+        let Ok(mut socket) = TcpSocket::new(iface.stack(), &mut rx, &mut tx) else {
+            warn!("http {id}: tcp socket pool full");
+            continue;
+        };
         socket.set_timeout(Some(Duration::from_secs(3)));
-        // Waiting on a network that goes away (the home network drops, the fallback
-        // opens the access point) would hold this worker forever.
-        match select(listener.accept(&mut socket), stack.wait_link_down()).await {
+        match select(socket.accept(token), iface.wait_link_down()).await {
             Either::First(Ok(())) => {}
-            // The client gave up during the handshake.
             Either::First(Err(AcceptError::ConnectionReset)) => continue,
             Either::First(Err(e)) => {
-                warn!("http {id}: accept: {e:?}");
+                warn!("http {id}: handshake: {e:?}");
                 continue;
             }
             Either::Second(()) => continue,
         }
         socket.set_keep_alive(Some(Duration::from_secs(30)));
         socket.set_timeout(Some(Duration::from_secs(45)));
-        if let Err(e) = picoserve::Server::new(&app, &CONFIG, &mut http)
-            .serve(socket)
+        if let Err(e) = picoserve::Server::custom(&app, EmbassyTimer, &CONFIG, &mut http)
+            .serve(XarxaSocket(socket))
             .await
         {
             debug!("http {id}: {e:?}");

@@ -50,9 +50,9 @@ cc-hx711 = { path = "../crates/hx711", optional = true }
 cc-abp2 = { path = "../crates/abp2", optional = true }
 cc-blescale = { path = "../crates/blescale", optional = true }
 
-esp-hal = { version = "=1.2.3", features = ["log-04", "unstable"] }
+esp-hal = { version = "=1.3.0", features = ["log-04", "unstable"] }
 esp-rtos = { version = "=0.4.0", features = ["esp-radio", "esp-alloc", "embassy", "log-04"] }
-esp-radio = { version = "=1.0.0-beta.1", features = ["wifi", "esp-alloc", "unstable", "log-04"] }
+esp-radio = { version = "=1.0.0-rc.0", features = ["wifi", "esp-alloc", "unstable", "log-04"] }
 esp-bootloader-esp-idf = { version = "=0.6.0", features = ["log-04"] }
 # internal-heap-stats: the allocator records its high-water mark; sampling every 10 s
 # missed the peaks of parallel downloads.
@@ -62,7 +62,7 @@ esp-backtrace = { version = "=0.20.0", features = ["panic-handler", "println", "
 esp-storage = { version = "=0.10.0", features = ["embedded-storage"] }
 
 embassy-executor = { version = "=0.10.0", features = ["log"] }
-embassy-time = { version = "=0.5.1", features = ["log"] }
+embassy-time = { version = "=0.5.2", features = ["log"] }
 embassy-sync = "=0.8.0"
 embassy-futures = "=0.1.2"
 embassy-net = { version = "=0.9.1", features = ["tcp", "udp", "dhcpv4", "dhcpv4-hostname", "dns", "medium-ethernet", "multicast", "log"] }

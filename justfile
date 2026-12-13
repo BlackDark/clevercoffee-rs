@@ -13,7 +13,7 @@ esp_env := "for f in \"" + justfile_directory() + "/firmware/.esp-env.sh\" \"$HO
 # Xtensa Rust toolchain installed by espup. The one place to change it: `just esp-toolchain`
 # and CI (`just --evaluate esp_toolchain`, also the cache key) read it from here.
 # renovate: datasource=github-releases depName=esp-rs/rust-build versioning=loose extractVersion=^v(?<version>.*)$
-esp_toolchain := "1.99.0.0"
+esp_toolchain := "1.100.0.0"
 elf := "firmware/target/xtensa-esp32-none-elf/release/clevercoffee"
 # Address of the cc_prov partition (firmware/partitions.csv).
 prov_offset := "0x3F0000"

@@ -34,7 +34,6 @@ esp32 = [
     "esp-alloc/esp32",
     "esp-println/esp32",
     "esp-backtrace/esp32",
-    "esp-storage/esp32",
 ]
 
 [dependencies]
@@ -50,19 +49,17 @@ cc-hx711 = { path = "../crates/hx711", optional = true }
 cc-abp2 = { path = "../crates/abp2", optional = true }
 cc-blescale = { path = "../crates/blescale", optional = true }
 
-esp-hal = { version = "=1.2.3", features = ["log-04", "unstable"] }
-esp-rtos = { version = "=0.4.0", features = ["esp-radio", "esp-alloc", "embassy", "log-04"] }
-esp-radio = { version = "=1.0.0-beta.1", features = ["wifi", "esp-alloc", "unstable", "log-04"] }
-esp-bootloader-esp-idf = { version = "=0.6.0", features = ["log-04"] }
+esp-hal = { version = "=1.3.0", features = ["log-04", "unstable"] }
+esp-rtos = { version = "=0.5.0", features = ["esp-radio", "esp-alloc", "embassy", "log-04"] }
+esp-radio = { version = "=1.0.0-rc.0", features = ["wifi", "esp-alloc", "unstable", "log-04"] }
+esp-bootloader-esp-idf = { version = "=0.7.0", features = ["log-04", "unstable-hal"] }
 # internal-heap-stats: the allocator records its high-water mark; sampling every 10 s
 # missed the peaks of parallel downloads.
-esp-alloc = { version = "=0.11.0", features = ["internal-heap-stats"] }
-esp-println = { version = "=0.18.0", features = ["log-04"] }
-esp-backtrace = { version = "=0.20.0", features = ["panic-handler", "println", "custom-pre-backtrace"] }
-esp-storage = { version = "=0.10.0", features = ["embedded-storage"] }
-
+esp-alloc = { version = "=0.12.0", features = ["internal-heap-stats"] }
+esp-println = { version = "=0.19.0", features = ["log-04"] }
+esp-backtrace = { version = "=0.21.0", features = ["panic-handler", "println", "custom-pre-backtrace"] }
 embassy-executor = { version = "=0.10.0", features = ["log"] }
-embassy-time = { version = "=0.5.1", features = ["log"] }
+embassy-time = { version = "=0.5.2", features = ["log"] }
 embassy-sync = "=0.8.0"
 embassy-futures = "=0.1.2"
 embassy-net = { version = "=0.9.1", features = ["tcp", "udp", "dhcpv4", "dhcpv4-hostname", "dns", "medium-ethernet", "multicast", "log"] }
@@ -97,12 +94,7 @@ debug = 2
 lto = "fat"
 opt-level = "s"
 
-# xtensa-lx-rt 0.23.0 splits `Reset` over several `global_asm!` blocks that rustc 1.99 with
-# fat LTO emits out of order: the chip never reaches `main` (RTCWDT reset loop). The vendored
-# copy merges them into one block, as esp-hal PR #6497 does upstream (merged, unreleased).
-# Remove with the first xtensa-lx-rt release after 0.23.0 (docs/todo.md).
 [patch.crates-io]
-xtensa-lx-rt = { path = "vendor/xtensa-lx-rt" }
 # smoltcp answers a SYN with RST when no socket listens; the web UI opens more
 # connections than there are HTTP workers. The vendored copies add a listen backlog:
 # `tcp::Listener` in smoltcp, `TcpListener` in embassy-net (ADR 0008). Remove when

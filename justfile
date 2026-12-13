@@ -87,7 +87,7 @@ vendor-check:
     #!/usr/bin/env bash
     set -euo pipefail
     cd firmware && {{ esp_env }}
-    for crate in smoltcp embassy-net xtensa-lx-rt; do
+    for crate in smoltcp embassy-net; do
       used=$(cargo tree --locked --features full --invert "$crate" --depth 0 2>&1 || true)
       if ! grep -q "(.*firmware/vendor/$crate)" <<<"$used"; then
         echo "vendored $crate is not used: $used" >&2
@@ -95,7 +95,7 @@ vendor-check:
         exit 1
       fi
     done
-    echo "vendored crates in use: smoltcp, embassy-net, xtensa-lx-rt"
+    echo "vendored crates in use: smoltcp, embassy-net"
 
 # Builds the firmware; embeds ui/packages/frontend/dist (run `just ui` first).
 build p=profile:

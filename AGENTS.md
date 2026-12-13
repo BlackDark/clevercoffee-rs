@@ -68,7 +68,7 @@ Same PR, only what the change touches:
 
 ## Gotchas
 
-- espup needs `--toolchain-version 1.99.0.0 --skip-version-parse` where the GitHub API is rate-limited (CI, sandboxes).
+- espup needs `--toolchain-version 1.100.0.0 --skip-version-parse` where the GitHub API is rate-limited (CI, sandboxes).
 - `esp-rom-sys` misses BT ROM symbols: `firmware/ld/rom-fixups.x` provides them. Remove when upstream fixes it.
 - espflash rejects custom data partition subtypes: `cc_cfg`/`cc_prov` are `undefined` and found by label.
 - `firmware/build.rs` embeds `ui/packages/frontend/dist`; without `just ui` a placeholder page is served (build warning).
@@ -76,7 +76,7 @@ Same PR, only what the change touches:
 - GPIO34–39 have no pulls: switches need external resistors, floating inputs read as pressed.
 - `just flash` erases `otadata`: after an OTA update a plain `espflash flash` writes ota_0 and the board keeps booting ota_1. Fresh flash booted: log shows `Loaded app from partition at offset 0x10000`.
 - No TTY (agents): `just flash` skips the monitor; read the log with `timeout 30 just monitor`. Flash takes ~100 s at 115200 baud: don't kill it early.
-- `requires rustc 1.99` on `just build`: esp toolchain outdated, run the `espup install` line from `just setup`. It writes `firmware/.esp-env.sh` (git-ignored); recipes source it, else `~/export-esp.sh`.
+- `requires rustc 1.100` on `just build`: esp toolchain outdated, run the `espup install` line from `just setup`. It writes `firmware/.esp-env.sh` (git-ignored); recipes source it, else `~/export-esp.sh`.
 - `mise install` fails with 404: pinned espup version has no GitHub release; pin an existing one.
 - `slow_firmware_upload_is_not_cut_off` (`crates/web/tests/http.rs`) flakes under full `just check` load; passes alone.
-- `firmware/vendor/` holds patched `xtensa-lx-rt` (boot), `smoltcp` (listen backlog, ARP rate limit per address) and `embassy-net` (listen backlog); each patch is marked `CleverCoffee patch`, `just vendor-test` runs smoltcp's tests. Remove when upstream fixes them (docs/todo.md).
+- `firmware/vendor/` holds patched `smoltcp` (listen backlog, ARP rate limit per address) and `embassy-net` (listen backlog). `xtensa-lx-rt` 0.24.0 replaced the vendored 0.23.0 boot patch. Each remaining patch is marked `CleverCoffee patch`. `just vendor-test` runs smoltcp's tests. Remove when upstream fixes them (docs/todo.md).

@@ -9,6 +9,8 @@
 
 extern crate alloc;
 
+use alloc::boxed::Box;
+
 mod board;
 mod control;
 #[cfg(feature = "display")]
@@ -105,13 +107,14 @@ async fn main(spawner: Spawner) -> ! {
     esp_alloc::heap_allocator!(size: 80 * 1024);
 
     let timg0 = TimerGroup::new(p.TIMG0);
-    esp_rtos::start(timg0.timer0, p.FROM_CPU_INTR0);
+    esp_rtos::start(timg0.timer0);
     logbuf::start_ring();
 
     info!("CleverCoffee {} starting", env!("CARGO_PKG_VERSION"));
 
     // Settings.
-    flash::init(esp_storage::FlashStorage::new(p.FLASH)).await;
+    let flash = esp_hal::flash::Flash::new(p.FLASH, esp_hal::flash::Config::default()).expect("flash chip");
+    flash::init(flash).await;
     let mut store = storage::Store::open().await;
     let (mut cfg, shots) = match &mut store {
         Some(s) => s.load().await,
@@ -224,13 +227,12 @@ async fn main(spawner: Spawner) -> ! {
     // Sensors.
     match temp_type {
         TempSensorType::Tsic306 => {
-            use esp_hal::rmt::{Rmt, RxChannelCreator};
-            let rmt = Rmt::new(p.RMT, esp_hal::time::Rate::from_mhz(80))
-                .expect("rmt")
-                .into_async();
+            use esp_hal::rmt::{Rmt, RmtConfig};
+            let rmt = Box::leak(Box::new(
+                Rmt::new(p.RMT, RmtConfig::default()).expect("rmt").into_async(),
+            ));
             let channel = rmt
-                .channel4
-                .configure_rx(&sensors::tsic_rx_config())
+                .async_rx_channel(p.RMT_CH4, sensors::tsic_rx_config())
                 .expect("rmt rx")
                 .with_pin(pins.temp_sensor);
             spawner.spawn(sensors::tsic_task(channel).unwrap());

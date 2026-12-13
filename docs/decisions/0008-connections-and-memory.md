@@ -21,7 +21,7 @@ The first run on a DevKitC (docs/bench.md) found the web server and the RAM budg
 
 ## Consequences
 
-- Two vendored crates (`xtensa-lx-rt` for the boot fix, `smoltcp`), both patched in one place and marked; remove them when upstream has a fix or a listen backlog (docs/todo.md).
+- Vendored crates are `smoltcp` and `embassy-net`. `xtensa-lx-rt` 0.24.0 includes the boot fix. Remove the remaining patches when upstream has a listen backlog (docs/todo.md).
 - A third UI tab on the home network gets no event stream; its temperatures update every 10 s.
 - `full` with a Bluetooth scale stays tight (about 18 KB free with MQTT, no tabs); not measured with a scale connected.
 - `tools/bench` checks more connections than workers and a heap floor.

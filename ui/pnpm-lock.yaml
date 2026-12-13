@@ -198,14 +198,14 @@ importers:
   packages/frontend:
     dependencies:
       '@lucide/svelte':
-        specifier: 1.88.0
-        version: 1.88.0(svelte@5.60.2)
+        specifier: 1.89.0
+        version: 1.89.0(svelte@5.60.2)
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
       '@tanstack/svelte-query':
-        specifier: 6.4.8
-        version: 6.4.8(svelte@5.60.2)
+        specifier: 6.4.10
+        version: 6.4.10(svelte@5.60.2)
       bits-ui:
         specifier: 2.24.0
         version: 2.24.0(@internationalized/date@3.12.4)(svelte@5.60.2)
@@ -720,8 +720,8 @@ packages:
   '@lix-js/sdk@0.20.1':
     resolution: {integrity: sha512-oscOFP8Cr1My6Wh2KVYC9+aJ1mHs+d7vnD+7PPJaA4L+Y1FR37Sm99SrFGfvUizaj/XtRi2GlDF2IOFt9iXMNQ==}
 
-  '@lucide/svelte@1.88.0':
-    resolution: {integrity: sha512-Qk8ryAov44f/WUUc1JHHdglzq13xzlI9yeqbsxCsOQ2Q3w5JrjXLLbI24CI9RLoLIIOhaG9T51sC0rc2AZUQOg==}
+  '@lucide/svelte@1.89.0':
+    resolution: {integrity: sha512-O1343lq1/N/Iwi8z43ceUpa/7ZatvZYJf7EZNfCgQKlQ4pDXjpsDnEScpQDkDT8zFWCGdCYu+sET1503f/5nAw==}
     peerDependencies:
       svelte: ^5
 
@@ -1086,11 +1086,11 @@ packages:
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
-  '@tanstack/query-core@5.108.5':
-    resolution: {integrity: sha512-jdRxvdXnM+BnmwRtKUjeSeML/Tqi/Nwe4tzMe9OtnQAZNGDe3fi2W2OeC3Tj1v77o5BtOEJQgjMKXVz+OOxKFQ==}
+  '@tanstack/query-core@5.108.7':
+    resolution: {integrity: sha512-xtKF9iDnfshAv9PCytGLAjt7CmZASPhDLa+7CacrrvvAo4ZEMyIlYxM0hcXHsWjoMzbLuPlqcgungQibpaDsyA==}
 
-  '@tanstack/svelte-query@6.4.8':
-    resolution: {integrity: sha512-SE3/5UyAXdoiMc8KQrBPrHsd/ZLGK0wL96xFoZW1MFl1TISGfFABPCMq3KE9Ky6xqRIysx54mYzHMxdPL9GW6g==}
+  '@tanstack/svelte-query@6.4.10':
+    resolution: {integrity: sha512-XzbU1TD1MNK6uee2/QmxbI+TFQAJhICqhSMzUnB5gXVwCmneuaa1LO8EQTzEF5HYNjAdpdkOlzFaw9giTtDB6Q==}
     peerDependencies:
       svelte: ^5.25.0
 
@@ -2778,7 +2778,7 @@ snapshots:
       binaryen: 130.0.0
       fflate: 0.8.3
 
-  '@lucide/svelte@1.88.0(svelte@5.60.2)':
+  '@lucide/svelte@1.89.0(svelte@5.60.2)':
     dependencies:
       svelte: 5.60.2
 
@@ -2996,11 +2996,11 @@ snapshots:
       tailwindcss: 4.3.5
       vite: 8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)
 
-  '@tanstack/query-core@5.108.5': {}
+  '@tanstack/query-core@5.108.7': {}
 
-  '@tanstack/svelte-query@6.4.8(svelte@5.60.2)':
+  '@tanstack/svelte-query@6.4.10(svelte@5.60.2)':
     dependencies:
-      '@tanstack/query-core': 5.108.5
+      '@tanstack/query-core': 5.108.7
       svelte: 5.60.2
 
   '@testing-library/dom@10.4.2':

@@ -76,7 +76,7 @@ static_cell = "=2.1.1"
 heapless = "=0.9.4"
 log = "=0.4.35"
 postcard = { version = "=1.2.0", default-features = false, features = ["heapless"] }
-serde = { version = "=1.0.229", default-features = false, features = ["derive"] }
+serde = { version = "=1.0.230", default-features = false, features = ["derive"] }
 picoserve = { version = "=0.21.0", features = ["embassy"] }
 edge-captive = "=0.8.1"
 edge-dhcp = "=0.8.1"

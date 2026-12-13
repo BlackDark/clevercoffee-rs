@@ -28,7 +28,7 @@ const FRAME_IDLE_US: u16 = 2000;
 
 /// Receiver without glitch filter: the filter would eat into the 26 µs bit margins.
 pub fn tsic_rx_config() -> esp_hal::rmt::RxConfig {
-    // Group clock is 80 MHz. A 1 MHz tick is 1 µs, the old divider of 80.
+    // Pulse lengths in µs, as `cc_tsic::decode_pulses` expects.
     esp_hal::rmt::RxConfig::default()
         .with_tick_rate(esp_hal::time::Rate::from_mhz(1))
         .with_idle_ns(u32::from(FRAME_IDLE_US) * 1000)

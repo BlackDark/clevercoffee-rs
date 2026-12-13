@@ -9,8 +9,6 @@
 
 extern crate alloc;
 
-use alloc::boxed::Box;
-
 mod board;
 mod control;
 #[cfg(feature = "display")]
@@ -228,9 +226,8 @@ async fn main(spawner: Spawner) -> ! {
     match temp_type {
         TempSensorType::Tsic306 => {
             use esp_hal::rmt::{Rmt, RmtConfig};
-            let rmt = Box::leak(Box::new(
-                Rmt::new(p.RMT, RmtConfig::default()).expect("rmt").into_async(),
-            ));
+            static RMT: StaticCell<Rmt<'static, esp_hal::Async>> = StaticCell::new();
+            let rmt = RMT.init(Rmt::new(p.RMT, RmtConfig::default()).expect("rmt").into_async());
             let channel = rmt
                 .async_rx_channel(p.RMT_CH4, sensors::tsic_rx_config())
                 .expect("rmt rx")

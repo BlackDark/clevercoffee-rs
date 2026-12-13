@@ -27,15 +27,15 @@ const FAULT_AFTER_ERRORS: u32 = 10;
 const FRAME_IDLE_US: u16 = 2000;
 
 /// Receiver without glitch filter: the filter would eat into the 26 µs bit margins.
-pub fn tsic_rx_config() -> esp_hal::rmt::RxChannelConfig {
-    esp_hal::rmt::RxChannelConfig::default()
-        .with_clk_divider(80)
-        .with_idle_threshold(FRAME_IDLE_US)
-        .with_memsize(1)
+pub fn tsic_rx_config() -> esp_hal::rmt::RxConfig {
+    // Group clock is 80 MHz. A 1 MHz tick is 1 µs, the old divider of 80.
+    esp_hal::rmt::RxConfig::default()
+        .with_tick_rate(esp_hal::time::Rate::from_mhz(1))
+        .with_idle_ns(u32::from(FRAME_IDLE_US) * 1000)
 }
 
 #[embassy_executor::task]
-pub async fn tsic_task(mut channel: esp_hal::rmt::Channel<'static, esp_hal::Async, esp_hal::rmt::Rx>) -> ! {
+pub async fn tsic_task(mut channel: esp_hal::rmt::RxChannel<'static, esp_hal::Async>) -> ! {
     use esp_hal::gpio::Level;
     use esp_hal::rmt::PulseCode;
 
@@ -52,7 +52,7 @@ pub async fn tsic_task(mut channel: esp_hal::rmt::Channel<'static, esp_hal::Asyn
     loop {
         codes.fill(PulseCode::default());
         // A timeout only lets the fault check below run while the line is silent.
-        match with_timeout(Duration::from_millis(300), channel.receive(&mut codes)).await {
+        match with_timeout(Duration::from_millis(300), channel.receive_async(&mut codes)).await {
             Ok(Ok(n)) => {
                 // A pulse code holds two pulses; a length of 0 ends the capture.
                 let pulses = codes[..n.min(codes.len())]

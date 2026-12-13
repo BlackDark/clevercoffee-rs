@@ -3,19 +3,21 @@
 
 use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
 use embassy_sync::mutex::Mutex;
+use embedded_storage::nor_flash::{NorFlashError, NorFlashErrorKind};
 use embedded_storage_async::nor_flash::{ErrorType, NorFlash, ReadNorFlash};
 use esp_bootloader_esp_idf::partitions::{self, AppPartitionSubType, PARTITION_TABLE_MAX_LEN, PartitionType};
-use esp_storage::{FlashStorage, FlashStorageError};
+use esp_hal::Blocking;
+use esp_hal::flash::Flash;
 
-pub static FLASH: Mutex<CriticalSectionRawMutex, Option<FlashStorage<'static>>> = Mutex::new(None);
+pub static FLASH: Mutex<CriticalSectionRawMutex, Option<Flash<'static, Blocking>>> = Mutex::new(None);
 
-pub const SECTOR: u32 = FlashStorage::SECTOR_SIZE;
+pub const SECTOR: u32 = Flash::SECTOR_SIZE;
 
 /// Data partition labels of `partitions.csv`.
 pub const SETTINGS: &str = "cc_cfg";
 pub const PROVISION: &str = "cc_prov";
 
-pub async fn init(flash: FlashStorage<'static>) {
+pub async fn init(flash: Flash<'static, Blocking>) {
     *FLASH.lock().await = Some(flash);
 }
 
@@ -65,40 +67,83 @@ pub async fn next_app_slot() -> Option<(Part, AppPartitionSubType)> {
     Some((find(PartitionType::App(slot)).await?, slot))
 }
 
-/// Raw NOR access: offsets and lengths word-aligned, writes only clear bits (erase
-/// first). The inherent `FlashStorage::write` would erase on its own.
-pub async fn read(offset: u32, buf: &mut [u8]) -> Result<(), FlashStorageError> {
-    FLASH
-        .lock()
-        .await
-        .as_mut()
-        .ok_or(FlashStorageError::IoError)?
-        .read_nor(offset, buf)
+#[derive(Debug, Clone, Copy)]
+pub struct Error(esp_hal::flash::Error);
+
+impl NorFlashError for Error {
+    fn kind(&self) -> NorFlashErrorKind {
+        match self.0 {
+            esp_hal::flash::Error::NotAligned => NorFlashErrorKind::NotAligned,
+            esp_hal::flash::Error::OutOfBounds => NorFlashErrorKind::OutOfBounds,
+            _ => NorFlashErrorKind::Other,
+        }
+    }
 }
 
-pub async fn write(offset: u32, buf: &[u8]) -> Result<(), FlashStorageError> {
-    FLASH
-        .lock()
-        .await
-        .as_mut()
-        .ok_or(FlashStorageError::IoError)?
-        .write_nor(offset, buf)
+const BOUNCE_WORDS: usize = 64;
+
+fn bytes_of(words: &[u32]) -> &[u8] {
+    // `u8` accepts every bit pattern and has no alignment requirement.
+    unsafe { core::slice::from_raw_parts(words.as_ptr().cast(), core::mem::size_of_val(words)) }
 }
 
-pub async fn erase(from: u32, to: u32) -> Result<(), FlashStorageError> {
-    FLASH
-        .lock()
-        .await
-        .as_mut()
-        .ok_or(FlashStorageError::IoError)?
-        .erase(from, to)
+fn bytes_of_mut(words: &mut [u32]) -> &mut [u8] {
+    // `u8` accepts every bit pattern and has no alignment requirement.
+    unsafe { core::slice::from_raw_parts_mut(words.as_mut_ptr().cast(), core::mem::size_of_val(words)) }
+}
+
+/// `Flash` takes word slices in DRAM. Callers pass unaligned `[u8]` buffers.
+pub async fn read(offset: u32, mut bytes: &mut [u8]) -> Result<(), Error> {
+    let mut guard = FLASH.lock().await;
+    let flash = guard.as_mut().ok_or(Error(esp_hal::flash::Error::IoError))?;
+    let mut bounce = [0u32; BOUNCE_WORDS];
+    let mut address = offset;
+    while !bytes.is_empty() {
+        let lead = (address % 4) as usize;
+        let len = bytes.len().min(BOUNCE_WORDS * 4 - lead);
+        let words = &mut bounce[..(lead + len).div_ceil(4)];
+        flash.read(address - lead as u32, words).map_err(Error)?;
+        let (head, tail) = bytes.split_at_mut(len);
+        head.copy_from_slice(&bytes_of(words)[lead..][..len]);
+        bytes = tail;
+        address += len as u32;
+    }
+    Ok(())
+}
+
+pub async fn write(offset: u32, mut bytes: &[u8]) -> Result<(), Error> {
+    if !offset.is_multiple_of(4) || !bytes.len().is_multiple_of(4) {
+        return Err(Error(esp_hal::flash::Error::NotAligned));
+    }
+    let mut guard = FLASH.lock().await;
+    let flash = guard.as_mut().ok_or(Error(esp_hal::flash::Error::IoError))?;
+    let mut bounce = [0u32; BOUNCE_WORDS];
+    let mut address = offset;
+    while !bytes.is_empty() {
+        let len = bytes.len().min(BOUNCE_WORDS * 4);
+        let words = &mut bounce[..len / 4];
+        let (head, tail) = bytes.split_at(len);
+        bytes_of_mut(words).copy_from_slice(head);
+        // Data or inactive OTA only. The running app partition stays mapped.
+        unsafe { flash.write(address, words) }.map_err(Error)?;
+        bytes = tail;
+        address += len as u32;
+    }
+    Ok(())
+}
+
+pub async fn erase(from: u32, to: u32) -> Result<(), Error> {
+    let mut guard = FLASH.lock().await;
+    let flash = guard.as_mut().ok_or(Error(esp_hal::flash::Error::IoError))?;
+    // Data or inactive OTA only. The running app partition stays mapped.
+    unsafe { flash.erase(from, to) }.map_err(Error)
 }
 
 /// One partition as an async NOR flash starting at 0, for `sequential-storage`.
 pub struct Region(pub Part);
 
 impl ErrorType for Region {
-    type Error = FlashStorageError;
+    type Error = Error;
 }
 
 impl ReadNorFlash for Region {

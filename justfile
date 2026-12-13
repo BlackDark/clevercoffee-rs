@@ -13,7 +13,7 @@ esp_env := "for f in \"" + justfile_directory() + "/firmware/.esp-env.sh\" \"$HO
 # Xtensa Rust toolchain installed by espup. The one place to change it: `just esp-toolchain`
 # and CI (`just --evaluate esp_toolchain`, also the cache key) read it from here.
 # renovate: datasource=github-releases depName=esp-rs/rust-build versioning=loose extractVersion=^v(?<version>.*)$
-esp_toolchain := "1.99.0.0"
+esp_toolchain := "1.100.0.0"
 elf := "firmware/target/xtensa-esp32-none-elf/release/clevercoffee"
 # Address of the cc_prov partition (firmware/partitions.csv).
 prov_offset := "0x3F0000"
@@ -87,7 +87,7 @@ vendor-check:
     #!/usr/bin/env bash
     set -euo pipefail
     cd firmware && {{ esp_env }}
-    for crate in smoltcp embassy-net xtensa-lx-rt; do
+    for crate in smoltcp embassy-net; do
       used=$(cargo tree --locked --features full --invert "$crate" --depth 0 2>&1 || true)
       if ! grep -q "(.*firmware/vendor/$crate)" <<<"$used"; then
         echo "vendored $crate is not used: $used" >&2
@@ -95,7 +95,7 @@ vendor-check:
         exit 1
       fi
     done
-    echo "vendored crates in use: smoltcp, embassy-net, xtensa-lx-rt"
+    echo "vendored crates in use: smoltcp, embassy-net"
 
 # Builds the firmware; embeds ui/packages/frontend/dist (run `just ui` first).
 build p=profile:

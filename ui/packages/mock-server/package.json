@@ -17,7 +17,7 @@
     "@types/cors": "2.8.19",
     "@types/express": "5.0.6",
     "@types/multer": "2.3.0",
-    "tsx": "4.23.15",
+    "tsx": "4.23.16",
     "node-fetch": "3.3.2",
     "form-data": "4.0.7"
   },

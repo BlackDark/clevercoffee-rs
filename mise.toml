@@ -2,7 +2,7 @@
 # toolchain for firmware/ comes from espup (`just setup`, ADR 0002).
 [tools]
 actionlint = "1.7.12"
-just = "1.59.0"
+just = "1.60.0"
 node = "26.15.1"
 pnpm = "12.30.0"
 "github:esp-rs/espup" = "0.19.0"

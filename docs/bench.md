@@ -77,6 +77,7 @@ On macOS a rebuilt `bench` binary needs the Local Network permission again (Syst
 | OTA interlock | upload firmware during a brew | relays off while writing |
 | Panic | `--hang` | device resets within 2 s, LEDs off during the reset |
 | Portal | provision a wrong SSID, reset | after 2 min `CleverCoffee-XXXX` opens; joining it opens the UI (macOS: the portal window) within seconds |
+| Portal stays off the home network | provision a wrong SSID, wait for the portal, provision the right one; then watch DHCP on the home network (`sudo tcpdump -n port 67 or port 68`) while a client joins it | only the router answers, never the machine |
 | MQTT | broker running, machine cold for 5 min | stays connected (no "exceeded timeout" in the broker log) |
 | Floating inputs | remove a pull resistor | the switch reads pressed; why the resistors matter |
 
@@ -107,9 +108,9 @@ What the first run on a chip (2026-10-23) found; each has a fix and, where the l
 | Panic in the first flash call, a pointer reading 0xA5A5A5A5 | the stack monitor painted below a local's address, but inlined into `main` the local sat kilobytes above the stack pointer: it overwrote `main`'s variables. `paint` is not inlined now |
 | `just provision --ssid "My Net"` fails with "not KEY=VALUE" | the recipe split arguments at spaces |
 | With two UI tabs open, connections stalled 3–4 s at a time | picoserve kept an idle keep-alive connection for 1 s, then waited up to 3 s for the browser's FIN. `Connection: close` now (ADR 0008) |
-| (listener, first version) connections hung until the client timed out | an accepted socket took another client's SYN; requests of clients that had given up held workers. Covered by `test_accepted_socket_takes_only_its_own_client` and the listener tests in the vendored smoltcp |
+| (listener, first version) connections hung until the client timed out | an accepted socket took another client's SYN; requests of clients that had given up held workers. Covered by `test_tcp_listener_abandoned_syn_expires` and the listener tests in the vendored xarxa |
 | In a 4 h soak the idle machine left standby four times | DS18B20 read errors (about 2 % of readings) raised a sensor error, and its recovery went to PID, not back to standby |
-| UI unreachable for 70 s to minutes after boot, `/api/health` answers only now and then, while `mqtt.broker` is a host that does not answer ARP | smoltcp's single ARP rate-limit timer: MQTT's requests starved the browser's SYN-ACK. One timer per address in the vendored smoltcp (ADR 0008). Check with `just provision mqtt.broker=10.0.1.250`, reset: the UI must answer within seconds |
+| UI unreachable for 70 s to minutes after boot, `/api/health` answers only now and then, while `mqtt.broker` is a host that does not answer ARP | smoltcp's single ARP rate-limit timer: MQTT's requests starved the browser's SYN-ACK. xarxa, the stack since 2026-12, times each address on its own (ADR 0008). Check with `just provision mqtt.broker=10.0.1.250`, reset: the UI must answer within seconds |
 | No `CleverCoffee-XXXX` network with no WiFi configured, although the log says "access point open" | `wifi_task` returned right after logging and dropped the controller, which stops the driver and the access point. It now waits forever. (The portal after a failed home network was unaffected: that path never returns.) Check: erase `cc_cfg`/`cc_prov`, reset, scan for the SSID |
 | Graphs on Home stay frozen after the WiFi was away, while the warning goes and the status updates | the browser retries neither a refused `/events` (503: the dead streams still hold both slots) nor notices a device that vanished without closing the connection. The UI reopens both (`lib/event-stream.ts`) |
 | Opening the serial port resets the board | DTR/RTS auto-reset: release RTS before DTR, or use `just monitor` |

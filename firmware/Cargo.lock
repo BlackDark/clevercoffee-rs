@@ -680,7 +680,8 @@ dependencies = [
 [[package]]
 name = "edge-nal"
 version = "0.7.0"
-source = "git+https://github.com/bugadani/edge-net?rev=d12e9f7f8d75e4d27d51db1c7528a0131d4974c3#d12e9f7f8d75e4d27d51db1c7528a0131d4974c3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "590182a48668fa4988cd97b9b500bcc9a213e9b122b4e0008e934b3916c64031"
 dependencies = [
  "embassy-time",
  "embedded-io-async 0.7.0",
@@ -689,14 +690,14 @@ dependencies = [
 [[package]]
 name = "edge-nal-embassy"
 version = "0.9.1"
-source = "git+https://github.com/bugadani/edge-net?rev=d12e9f7f8d75e4d27d51db1c7528a0131d4974c3#d12e9f7f8d75e4d27d51db1c7528a0131d4974c3"
 dependencies = [
  "edge-nal",
  "embassy-futures",
  "embassy-net",
- "embassy-sync 0.8.0",
+ "embassy-sync 0.9.0",
  "embassy-time",
  "embedded-io-async 0.7.0",
+ "maitake-sync",
 ]
 
 [[package]]
@@ -732,7 +733,7 @@ dependencies = [
  "critical-section",
  "document-features",
  "embassy-executor-macros",
- "embassy-executor-timer-queue 0.1.0",
+ "embassy-executor-timer-queue",
  "log",
 ]
 
@@ -755,14 +756,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2fc328bf943af66b80b98755db9106bf7e7471b0cf47dc8559cd9a6be504cc9c"
 
 [[package]]
-name = "embassy-executor-timer-queue"
-version = "0.1.1"
-source = "git+https://github.com/embassy-rs/embassy?rev=7a3c622616fd2d33cbc8e17520dd759746aebd47#7a3c622616fd2d33cbc8e17520dd759746aebd47"
-dependencies = [
- "unitrait",
-]
-
-[[package]]
 name = "embassy-futures"
 version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -780,10 +773,9 @@ dependencies = [
 [[package]]
 name = "embassy-net"
 version = "0.9.1"
-source = "git+https://github.com/embassy-rs/embassy?rev=7a3c622616fd2d33cbc8e17520dd759746aebd47#7a3c622616fd2d33cbc8e17520dd759746aebd47"
 dependencies = [
  "document-features",
- "embassy-sync 0.9.0 (git+https://github.com/embassy-rs/embassy?rev=7a3c622616fd2d33cbc8e17520dd759746aebd47)",
+ "embassy-sync 0.9.0",
  "embassy-time",
  "embedded-io-async 0.7.0",
  "heapless 0.9.4",
@@ -827,22 +819,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "embassy-sync"
-version = "0.9.0"
-source = "git+https://github.com/embassy-rs/embassy?rev=7a3c622616fd2d33cbc8e17520dd759746aebd47#7a3c622616fd2d33cbc8e17520dd759746aebd47"
-dependencies = [
- "critical-section",
- "embedded-io-async 0.7.0",
- "futures-core",
- "futures-sink",
- "heapless 0.9.4",
- "mutex-traits",
-]
-
-[[package]]
 name = "embassy-time"
 version = "0.5.2"
-source = "git+https://github.com/embassy-rs/embassy?rev=7a3c622616fd2d33cbc8e17520dd759746aebd47#7a3c622616fd2d33cbc8e17520dd759746aebd47"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1652ffc1adabf45158c1d03766cce56726ec9b39c869c06df4d4f46cf7192595"
 dependencies = [
  "critical-section",
  "document-features",
@@ -857,7 +837,8 @@ dependencies = [
 [[package]]
 name = "embassy-time-driver"
 version = "0.2.3"
-source = "git+https://github.com/embassy-rs/embassy?rev=7a3c622616fd2d33cbc8e17520dd759746aebd47#7a3c622616fd2d33cbc8e17520dd759746aebd47"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e63151c2a3f1f2a4e632de8e96430681b4cac6c4ed45dfcc47a2329a8829916"
 dependencies = [
  "document-features",
 ]
@@ -865,9 +846,10 @@ dependencies = [
 [[package]]
 name = "embassy-time-queue-utils"
 version = "0.3.2"
-source = "git+https://github.com/embassy-rs/embassy?rev=7a3c622616fd2d33cbc8e17520dd759746aebd47#7a3c622616fd2d33cbc8e17520dd759746aebd47"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "168297bf80aaf114b3c9ad589bf38b01b3009b9af7f97cd18086c5bbf96f5693"
 dependencies = [
- "embassy-executor-timer-queue 0.1.1",
+ "embassy-executor-timer-queue",
  "heapless 0.9.4",
 ]
 
@@ -1080,7 +1062,7 @@ dependencies = [
  "embassy-futures",
  "embassy-net-driver",
  "embassy-sync 0.8.0",
- "embassy-sync 0.9.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "embassy-sync 0.9.0",
  "embedded-can",
  "embedded-hal 1.0.0",
  "embedded-hal-async",
@@ -1194,7 +1176,7 @@ dependencies = [
  "docsplay",
  "document-features",
  "embassy-net-driver",
- "embassy-sync 0.9.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "embassy-sync 0.9.0",
  "embedded-io 0.6.1",
  "embedded-io 0.7.1",
  "embedded-io-async 0.6.1",
@@ -1870,6 +1852,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "maitake-sync"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3d77c365d697828821727b9bc09e6bc3c518b8c63804e79e1be5a5ae091a7c5f"
+dependencies = [
+ "cordyceps",
+ "loom",
+ "mutex-traits",
+ "mycelium-bitfield",
+ "pin-project",
+ "portable-atomic",
+ "tracing",
+]
+
+[[package]]
 name = "matchers"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1895,6 +1892,12 @@ name = "mutex-traits"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3929f2b5633d29cf7b6624992e5f3c1e9334f1193423e12d17be4faf678cde3f"
+
+[[package]]
+name = "mycelium-bitfield"
+version = "0.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "24e0cc5e2c585acbd15c5ce911dff71e1f4d5313f43345873311c4f5efd741cc"
 
 [[package]]
 name = "nb"
@@ -2685,24 +2688,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8d309bcbf7a8c8c9b320728bfe9b8c49c0f177e26fd5bff47528db4cb7df8ddc"
 
 [[package]]
-name = "unitrait"
-version = "2.0.0"
-source = "git+https://github.com/embassy-rs/unitrait?rev=bb96601b3d293fa27d1ca2891f6ea148e534e433#bb96601b3d293fa27d1ca2891f6ea148e534e433"
-dependencies = [
- "unitrait-macros",
-]
-
-[[package]]
-name = "unitrait-macros"
-version = "2.0.0"
-source = "git+https://github.com/embassy-rs/unitrait?rev=bb96601b3d293fa27d1ca2891f6ea148e534e433#bb96601b3d293fa27d1ca2891f6ea148e534e433"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
 name = "universal-hash"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2891,8 +2876,6 @@ dependencies = [
 [[package]]
 name = "xarxa"
 version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "96c832cbeebb460dd3e339ef1b29a003ced571ad5d45321d4c680f997c49626a"
 dependencies = [
  "bitflags 2.13.2",
  "byteorder",

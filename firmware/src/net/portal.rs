@@ -5,16 +5,14 @@ use core::net::{Ipv4Addr, SocketAddr, SocketAddrV4};
 
 use edge_dhcp::server::{Server, ServerOptions};
 use edge_nal::UdpBind;
-use edge_nal_embassy::Udp;
-use embassy_net::Stack;
 use embassy_time::{Duration, Instant, Timer};
 use log::warn;
 
-use super::AP_IP;
+use super::{AP_IP, Net};
 
 #[embassy_executor::task]
-pub async fn dns_task(stack: Stack<'static>) -> ! {
-    let udp = Udp::new(stack);
+pub async fn dns_task(ap: &'static Net) -> ! {
+    let udp = ap.udp();
     let mut tx = alloc::vec![0; 512];
     let mut rx = alloc::vec![0; 512];
     loop {
@@ -33,8 +31,8 @@ pub async fn dns_task(stack: Stack<'static>) -> ! {
 }
 
 #[embassy_executor::task]
-pub async fn dhcp_task(stack: Stack<'static>) -> ! {
-    let udp = Udp::new(stack);
+pub async fn dhcp_task(ap: &'static Net) -> ! {
+    let udp = ap.udp();
     let mut buf = alloc::vec![0u8; 1024];
     let start = Instant::now();
     let mut server = Server::<_, 4>::new(|| start.elapsed().as_secs(), AP_IP);

@@ -67,3 +67,13 @@ embassy-net's `Stack::wait_*` and embassy's `Mutex` keep one waker. A second wai
 - One task per network waits on the stack and publishes its state (`net::state_task`); the others wait in `cc_net::Network`, which has a waker per task.
 - `TcpListener` (vendored embassy-net) queues waiting `accept` calls in a `FairSemaphore` instead of a `Mutex`.
 - Host simulation with the vendored stack, polls per second with idle workers: about 10 million before (2 or 4 workers), 0 now.
+
+## Revision 2026-12-22: xarxa instead of the patched smoltcp
+
+embassy-net moved from smoltcp to xarxa, which has a TCP listener with a queue and times ARP requests per address: the reasons for the vendored smoltcp. embassy-net and edge-nal-embassy on xarxa are merged but unreleased, so `firmware/vendor` holds copies until then. Checked on the host only; the bench run is open (docs/todo.md).
+
+- **Two patches in xarxa 0.15.0.** A second task that waits on an interface made the first one hang (embassy-rs/xarxa#48; the patch is the open embassy-rs/xarxa#49). A queued SYN stayed until a worker took it, even if the client had long given up; it now expires 4 s after the last (re)transmission, doubled per retransmission, as in our smoltcp listener.
+- **Waiting tasks** (previous revision): one task per network now watches the xarxa interface, and the workers queue for the listener in `cc_net::Turns`; the vendored embassy-net is unmodified.
+- **One stack, two interfaces.** Sockets are bound to their interface: the portal's DHCP server must never answer on the home network, and the MQTT client must not reach the access point's. The access point has its address only while it is up, so a home network that is also 192.168.4.0/24 works.
+- **RAM**: 12 packet buffers of 1.5 KB on the heap, 8 with a Bluetooth scale. The stack needs 8 KB less static RAM; those joined the heap, so the main stack kept its size.
+- **`net/http_socket.rs`** adapts picoserve 0.21, whose own support is for embassy-net 0.9 on smoltcp.

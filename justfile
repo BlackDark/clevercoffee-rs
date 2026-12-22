@@ -55,9 +55,9 @@ lint:
 test:
     cargo test --workspace --all-features
 
-# The vendored smoltcp's tests, the listen backlog's among them (ADR 0008), on the host.
+# The vendored xarxa's tests, those of our patches among them (ADR 0008), on the host.
 vendor-test:
-    cargo test -q --manifest-path firmware/vendor/smoltcp/Cargo.toml --target-dir target/vendor --lib
+    cargo test -q --manifest-path firmware/vendor/xarxa/Cargo.toml --target-dir target/vendor --lib
 
 # Renders every OLED screen to target/screens/index.html for layout review.
 screens:
@@ -87,7 +87,7 @@ vendor-check:
     #!/usr/bin/env bash
     set -euo pipefail
     cd firmware && {{ esp_env }}
-    for crate in smoltcp embassy-net; do
+    for crate in xarxa embassy-net edge-nal-embassy; do
       used=$(cargo tree --locked --features full --invert "$crate" --depth 0 2>&1 || true)
       if ! grep -q "(.*firmware/vendor/$crate)" <<<"$used"; then
         echo "vendored $crate is not used: $used" >&2
@@ -95,7 +95,7 @@ vendor-check:
         exit 1
       fi
     done
-    echo "vendored crates in use: smoltcp, embassy-net"
+    echo "vendored crates in use: xarxa, embassy-net, edge-nal-embassy"
 
 # Builds the firmware; embeds ui/packages/frontend/dist (run `just ui` first).
 build p=profile:

@@ -1,0 +1,49 @@
+[package]
+name = "edge-nal-embassy"
+version = "0.9.1"
+edition = "2021"
+rust-version = "1.100"
+description = "An implementation of edge-nal based on `embassy-net`"
+repository = "https://github.com/sysgrok/edge-net"
+readme = "README.md"
+license = "MIT OR Apache-2.0"
+categories = [
+    "embedded",
+    "no-std::no-alloc",
+    "asynchronous",
+    "network-programming",
+]
+
+[features]
+default = ["all"]
+all = ["proto-ipv4", "proto-ipv6", "medium-ethernet", "medium-ip", "dns", "udp", "tcp", "multicast", "icmp", "dhcpv4", "dhcpv4-hostname"]
+defmt = ["dep:defmt", "embassy-net/defmt"]
+proto-ipv4 = ["embassy-net/ipv4"]
+proto-ipv6 = ["embassy-net/ipv6"]
+medium-ethernet = ["embassy-net/medium-ethernet"]
+medium-ip = ["embassy-net/medium-ip"]
+dns = ["embassy-net/dns"]
+udp = ["embassy-net/udp", "embassy-net/iface-bind"]
+tcp = ["embassy-net/tcp", "embassy-net/tcp-listener", "embassy-net/iface-bind"]
+icmp = ["embassy-net/icmp-ping-reply"]
+multicast = ["embassy-net/multicast"]
+dhcpv4 = ["embassy-net/dhcpv4"]
+dhcpv4-hostname = ["embassy-net/hostname"]
+slaac = ["proto-ipv6", "embassy-net/slaac"]
+
+[dependencies]
+log = { version = "0.4", default-features = false, optional = true }
+defmt = { version = "1", features = ["ip_in_core"], default-features = false, optional = true }
+embedded-io-async = { version = "0.7", default-features = false }
+edge-nal = { version = "0.7", default-features = false }
+embassy-net = { version = "0.9.1", default-features = false }
+embassy-futures = { version = "0.1.2", default-features = false }
+embassy-sync = { version = "0.9", default-features = false }
+embassy-time = { version = "0.5", default-features = false }
+maitake-sync = { version = "0.3", default-features = false }
+
+[dev-dependencies]
+# The socket tests construct an `embassy-net` stack, which needs a time driver
+embassy-time = { version = "0.5", default-features = false, features = ["std", "generic-queue-64"] }
+# embassy-net's wakers take a critical section
+critical-section = { version = "1", features = ["std"] }

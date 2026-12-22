@@ -71,7 +71,7 @@ The machine is then reachable at `http://<hostname>.local`.
 | hx711, pressure, ble scale | thread | 100 ms / 100 ms / notifications | scale, pressure |
 | display | thread | 100 ms | render, flush when changed |
 | storage | thread | on change (+2 s) | save settings and shot counter; restarts |
-| wifi, net ×2, net state ×2, web ×4 (×2 with a BLE scale, shared by home network and portal), dns, dhcp, mdns, mqtt | thread | | network (ADR 0008) |
+| wifi, net, net state ×2, web ×4 (×2 with a BLE scale, shared by home network and portal), dns, dhcp, mdns, mqtt | thread | | network (ADR 0008) |
 
 GPIO and timing: the TSIC pulses are measured by the RMT peripheral (channel 4, 1 µs, one reception per frame) and decoded in `cc_tsic::decode_pulses`, so interrupt latency cannot disturb the bit timing (ADR 0004); DS18B20 and HX711 bit slots run with interrupts off (≤ 70 µs each).
 
@@ -89,9 +89,9 @@ GPIO and timing: the TSIC pulses are measured by the RMT peripheral (channel 4, 
 
 ## RAM
 
-ESP32: ~320 KB data RAM. Heap: 94 KB reclaimed bootloader RAM, plus 80 KB main RAM without the `ble-scale` feature, or the Bluetooth controller's 64 KB when no Bluetooth scale is configured (ADR 0008). Main stack: 41 KB (`minimal`), 33 KB (`standard`), 35 KB (`full`). The device logs each new low of free heap and of never-used stack; `/api/status` reports `freeHeap`, `minFreeHeap` and `minFreeStack`.
+ESP32: ~320 KB data RAM. Heap: 94 KB reclaimed bootloader RAM, plus 88 KB main RAM without the `ble-scale` feature, or 8 KB with it and the Bluetooth controller's 64 KB when no Bluetooth scale is configured (ADR 0008). The network stack takes 18 KB of the heap for its packet buffers at boot (12 KB with a Bluetooth scale). Main stack: 42 KB (`minimal`), 38 KB (`standard`), 36 KB (`full`). The device logs each new low of free heap and of never-used stack; `/api/status` reports `freeHeap`, `minFreeHeap` and `minFreeStack`.
 
-Measured on the bench (DevKitC v4, 2026-10-25), with MQTT and Home Assistant discovery on (not in `minimal`), two UI tabs open (Home and Configuration) and `just bench` run 3 times. `minFreeHeap` is the allocator's high-water mark, exact:
+Measured on the bench (DevKitC v4, 2026-10-25, before the move to xarxa: measure again, docs/todo.md), with MQTT and Home Assistant discovery on (not in `minimal`), two UI tabs open (Home and Configuration) and `just bench` run 3 times. `minFreeHeap` is the allocator's high-water mark, exact:
 
 | Image | Heap after WiFi start | `minFreeHeap` | `minFreeStack` (of the main stack) |
 | --- | --- | --- | --- |

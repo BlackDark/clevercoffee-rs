@@ -12,14 +12,13 @@ use edge_mdns::host::Host;
 use edge_mdns::io::{Mdns, bind};
 use edge_mdns::{HostAnswer, HostAnswers, HostAnswersMdnsHandler, MdnsError, NameSlice, RecordDataChain};
 use edge_nal::UdpSplit;
-use edge_nal_embassy::Udp;
-use embassy_net::iface::Iface;
-use embassy_net::wire::IpAddr;
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 use embassy_sync::signal::Signal;
 use embassy_time::{Duration, Timer};
 use heapless::String;
 use log::{info, warn};
+
+use super::Net;
 
 /// Type bitmap of an NSEC record listing only A (RFC 4034 §4.1.2: window 0, one
 /// byte, bit 1).
@@ -49,20 +48,16 @@ impl HostAnswers for V4Only<'_> {
 }
 
 #[embassy_executor::task]
-pub async fn task(sta: Iface<'static>, hostname: String<32>) -> ! {
-    let udp = Udp::new(sta.stack());
+pub async fn task(sta: &'static Net, hostname: String<32>) -> ! {
+    let udp = sta.udp();
+    let mut net = sta.waiter();
+    // Buffers on the heap, see `web::task`. Answers (one A record) are small; queries
+    // larger than 1 KB are dropped, which costs an answer only if ours was among them.
     let recv_buf = alloc::boxed::Box::new(VecBufAccess::<NoopRawMutex, 1024>::new());
     let send_buf = alloc::boxed::Box::new(VecBufAccess::<NoopRawMutex, 512>::new());
     let signal = Signal::<NoopRawMutex, ()>::new();
     loop {
-        sta.wait_config_up().await;
-        let Some(ip) = sta.ip_addrs().into_iter().find_map(|a| match a.cidr.address() {
-            IpAddr::V4(v4) => Some(v4),
-            #[allow(unreachable_patterns)]
-            _ => None,
-        }) else {
-            continue;
-        };
+        let ip = net.ip().await;
         info!("mdns: {hostname}.local -> {ip}");
         let host = Host {
             hostname: &hostname,
@@ -92,7 +87,7 @@ pub async fn task(sta: Iface<'static>, hostname: String<32>) -> ! {
                 );
                 let r = embassy_futures::select::select(
                     mdns.run(HostAnswersMdnsHandler::new(V4Only(host))),
-                    sta.wait_config_down(),
+                    net.ip_lost(ip),
                 )
                 .await;
                 if let embassy_futures::select::Either::First(Err(e)) = r {

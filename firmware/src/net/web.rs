@@ -5,12 +5,11 @@ use cc_core::history::History;
 use cc_core::{Command, Config, Event, Reply, Status};
 use cc_web::{Asset, Backend, OtaError, OtaStatus};
 use embassy_futures::select::{Either, select};
-use embassy_net::iface::Iface;
-use embassy_net::tcp::{AcceptError, TcpListener, TcpReader, TcpSocket, TcpWriter};
-use embassy_sync::blocking_mutex::raw::NoopRawMutex;
-use embassy_sync::mutex::Mutex;
+use embassy_net::tcp::{AcceptError, TcpSocket};
 use embassy_time::{Duration, Timer};
 
+use super::http_socket::{EmbassyTimer, HttpSocket};
+use super::{Net, Networks};
 use crate::shared::{self, RestartKind};
 use log::{debug, warn};
 
@@ -176,91 +175,10 @@ static CONFIG: picoserve::Config = picoserve::Config::new(picoserve::Timeouts {
 })
 .close_connection_after_response();
 
-struct XarxaRuntime;
-
-struct EmbassyTimer;
-
-impl picoserve::Timer<XarxaRuntime> for EmbassyTimer {
-    async fn delay(&self, duration: picoserve::time::Duration) {
-        Timer::after(Duration::from_millis(duration.as_millis())).await;
-    }
-}
-
-struct XarxaWriter<'a, 'd>(TcpWriter<'a, 'd>);
-
-impl embedded_io_async::ErrorType for XarxaWriter<'_, '_> {
-    type Error = embassy_net::tcp::Error;
-}
-
-impl embedded_io_async::Write for XarxaWriter<'_, '_> {
-    async fn write(&mut self, buf: &[u8]) -> Result<usize, Self::Error> {
-        self.0.write(buf).await
-    }
-
-    async fn flush(&mut self) -> Result<(), Self::Error> {
-        self.0.flush().await
-    }
-}
-
-impl picoserve::io::Write for XarxaWriter<'_, '_> {
-    async fn write_with<F: FnOnce(picoserve::mem::BorrowedCursor<'_>) -> R, R>(
-        &mut self,
-        f: F,
-    ) -> Result<R, Self::Error> {
-        let mut out = None;
-        self.0
-            .write_with(|buf| {
-                let mut buffer = picoserve::mem::BorrowedBuffer::new(buf);
-                out = Some(f(buffer.unfilled()));
-                buffer.len()
-            })
-            .await?;
-        Ok(out.expect("write_with closure runs on Ok"))
-    }
-}
-
-struct XarxaSocket<'a, 'd>(TcpSocket<'a, 'd>);
-
-impl<'a, 'd> picoserve::io::Socket<XarxaRuntime> for XarxaSocket<'a, 'd> {
-    type Error = embassy_net::tcp::Error;
-    type ReadHalf<'b>
-        = TcpReader<'b, 'd>
-    where
-        Self: 'b;
-    type WriteHalf<'b>
-        = XarxaWriter<'b, 'd>
-    where
-        Self: 'b;
-
-    fn split(&mut self) -> (Self::ReadHalf<'_>, Self::WriteHalf<'_>) {
-        let (r, w) = self.0.split();
-        (r, XarxaWriter(w))
-    }
-
-    async fn abort<T: picoserve::Timer<XarxaRuntime>>(
-        mut self,
-        _timeouts: &picoserve::Timeouts,
-        _timer: &T,
-    ) -> Result<(), picoserve::Error<Self::Error>> {
-        self.0.abort();
-        Ok(())
-    }
-
-    async fn shutdown<T: picoserve::Timer<XarxaRuntime>>(
-        mut self,
-        timeouts: &picoserve::Timeouts,
-        timer: &T,
-    ) -> Result<(), picoserve::Error<Self::Error>> {
-        self.0.close();
-        let _ = timer.run_with_timeout(timeouts.write, self.0.flush()).await;
-        Ok(())
-    }
-}
-
 /// HTTP workers, shared by the home network and the access point: a boot runs one of
 /// them at a time (the device restarts when the home network comes back after the
 /// fallback, `net::wifi_task`). Each UI tab holds one for its event stream; a
-/// connection that finds every worker busy waits for its SYN retry (ADR 0008).
+/// connection that finds every worker busy waits in the listener's queue (ADR 0008).
 pub const WORKERS: usize = 4;
 /// With a Bluetooth scale the controller keeps its 64 KB and the heap is that much
 /// smaller: two workers (ADR 0008).
@@ -301,26 +219,14 @@ pub fn pool(ble_scale: bool) -> Pool {
 const RX_BUF: usize = 2048;
 const HTTP_BUF: usize = 2048;
 
-/// The network to serve next and its port-80 listener: the home network if its link is
-/// up, else the access point, else whichever comes up first.
-async fn pick(
-    stacks: &'static super::Stacks,
-) -> (Iface<'static>, &'static Mutex<NoopRawMutex, TcpListener<'static>>) {
-    loop {
-        if stacks.sta.is_link_up() {
-            return (stacks.sta, &stacks.sta_http);
-        }
-        if stacks.ap.is_link_up() {
-            return (stacks.ap, &stacks.ap_http);
-        }
-        let _ = select(stacks.sta.wait_link_up(), stacks.ap.wait_link_up()).await;
-    }
-}
-
-#[embassy_executor::task(pool_size = 4)]
-pub async fn task(id: usize, stacks: &'static super::Stacks, pool: &'static Pool) -> ! {
+/// Serves the home network if its link is up, else the access point, else whichever
+/// comes up first; again after every connection.
+#[embassy_executor::task(pool_size = WORKERS)]
+pub async fn task(id: usize, nets: &'static Networks, pool: &'static Pool) -> ! {
+    let mut sta = nets.sta.waiter();
+    let mut ap = nets.ap.waiter();
     // Buffers only once a network is up.
-    let _ = pick(stacks).await;
+    select(sta.link_up(), ap.link_up()).await;
     let app = cc_web::Api::new(&DEVICE, pool.streams).router();
     // Socket and request buffers on the heap (reclaimed RAM), not in the static task
     // pool: main RAM is short once Bluetooth reserves its 64 KB.
@@ -328,39 +234,53 @@ pub async fn task(id: usize, stacks: &'static super::Stacks, pool: &'static Pool
     let mut tx = alloc::vec![0; pool.tx_buf];
     let mut http = alloc::vec![0; HTTP_BUF];
     loop {
-        let (iface, listener) = pick(stacks).await;
-        let token = {
-            let mut l = listener.lock().await;
-            match select(l.accept(), iface.wait_link_down()).await {
-                Either::First(Ok(tok)) => tok,
-                Either::First(Err(e)) => {
-                    warn!("http {id}: accept: {e:?}");
-                    continue;
-                }
-                Either::Second(()) => continue,
-            }
-        };
-        let Ok(mut socket) = TcpSocket::new(iface.stack(), &mut rx, &mut tx) else {
-            warn!("http {id}: tcp socket pool full");
+        let (net, link) = if sta.is_link_up() {
+            (&nets.sta, &mut sta)
+        } else if ap.is_link_up() {
+            (&nets.ap, &mut ap)
+        } else {
+            select(sta.link_up(), ap.link_up()).await;
             continue;
         };
-        socket.set_timeout(Some(Duration::from_secs(3)));
-        match select(socket.accept(token), iface.wait_link_down()).await {
-            Either::First(Ok(())) => {}
-            Either::First(Err(AcceptError::ConnectionReset)) => continue,
+        // Waiting on a network that goes away (the home network drops, the fallback
+        // opens the access point) would hold this worker forever.
+        let accepted = select(accept(net, &mut rx, &mut tx), link.link_down()).await;
+        let mut socket = match accepted {
+            Either::First(Ok(socket)) => socket,
+            // The client gave up during the handshake.
+            Either::First(Err(AcceptError::ConnectionReset)) | Either::Second(()) => continue,
             Either::First(Err(e)) => {
-                warn!("http {id}: handshake: {e:?}");
+                warn!("http {id}: accept: {e:?}");
+                // Not a busy loop if the error persists.
+                Timer::after(Duration::from_millis(100)).await;
                 continue;
             }
-            Either::Second(()) => continue,
-        }
+        };
         socket.set_keep_alive(Some(Duration::from_secs(30)));
         socket.set_timeout(Some(Duration::from_secs(45)));
         if let Err(e) = picoserve::Server::custom(&app, EmbassyTimer, &CONFIG, &mut http)
-            .serve(XarxaSocket(socket))
+            .serve(HttpSocket(socket))
             .await
         {
             debug!("http {id}: {e:?}");
         }
     }
+}
+
+/// The next connection of `net`, once it is this worker's turn.
+async fn accept<'a>(
+    net: &'static Net,
+    rx: &'a mut [u8],
+    tx: &'a mut [u8],
+) -> Result<TcpSocket<'a, 'static>, AcceptError> {
+    let request = {
+        let mut turn = net.http.turn().await.ok_or(AcceptError::InvalidState)?;
+        turn.resource.accept().await?
+    };
+    let mut socket = TcpSocket::new(net.iface.stack(), rx, tx).map_err(|_| AcceptError::InvalidState)?;
+    // A client that vanishes mid-handshake would hold the worker in SYN-RECEIVED; the
+    // SYN-ACK is retransmitted after 1 s, so 3 s covers a lost one.
+    socket.set_timeout(Some(Duration::from_secs(3)));
+    socket.accept(request).await?;
+    Ok(socket)
 }

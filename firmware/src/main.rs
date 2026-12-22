@@ -99,10 +99,12 @@ async fn main(spawner: Spawner) -> ! {
     // ADR 0001: the reclaimed bootloader RAM plus a main-RAM region.
     esp_alloc::heap_allocator!(#[ram(reclaimed)] size: 94 * 1024);
     // Bluetooth claims 64 KB of main RAM for its controller; then there is no room
-    // for a second heap region. Without it 80 KB leave the main stack about 36 KB
-    // (`standard`); `full` ran the bench with 26 KB. `minFreeStack` tells the margin.
+    // for a large second heap region. 88 KB, or 8 KB with Bluetooth, leave the main stack
+    // about 36 KB; `full` ran the bench with 26 KB. `minFreeStack` tells the margin.
     #[cfg(not(feature = "ble-scale"))]
-    esp_alloc::heap_allocator!(size: 80 * 1024);
+    esp_alloc::heap_allocator!(size: 88 * 1024);
+    #[cfg(feature = "ble-scale")]
+    esp_alloc::heap_allocator!(size: 8 * 1024);
 
     let timg0 = TimerGroup::new(p.TIMG0);
     esp_rtos::start(timg0.timer0);
@@ -300,9 +302,9 @@ async fn main(spawner: Spawner) -> ! {
     let rng = Rng::new();
     let seed = (u64::from(rng.random()) << 32) | u64::from(rng.random());
     // The station interface is a singleton: borrow it for the MAC and drop it before the
-    // stack takes it, or `net::stacks` panics ("station interface already taken").
+    // stack takes it, or `net::networks` panics ("station interface already taken").
     let ap_name = net::ap_ssid(esp_radio::wifi::Interface::station().mac_address());
-    let (stacks, runner) = net::stacks(&wifi.hostname, seed);
+    let (nets, runner) = net::networks(&wifi.hostname, seed, ble_scale);
     let controller = esp_radio::wifi::WifiController::new(
         p.WIFI,
         // The driver's buffers come from the same heap. Its defaults (10 static RX
@@ -319,19 +321,21 @@ async fn main(spawner: Spawner) -> ! {
     match controller {
         Ok(controller) => {
             spawner.spawn(net::net_task(runner).unwrap());
+            spawner.spawn(net::state_task(&nets.sta, None).unwrap());
+            spawner.spawn(net::state_task(&nets.ap, Some(net::AP_NETWORK)).unwrap());
             static POOL: StaticCell<net::web::Pool> = StaticCell::new();
             let pool: &'static _ = POOL.init(net::web::pool(ble_scale));
             for id in 0..pool.workers {
-                spawner.spawn(net::web::task(id, stacks, pool).unwrap());
+                spawner.spawn(net::web::task(id, nets, pool).unwrap());
             }
-            spawner.spawn(net::portal::dns_task(stacks.stack).unwrap());
-            spawner.spawn(net::portal::dhcp_task(stacks.stack).unwrap());
-            spawner.spawn(net::mdns::task(stacks.sta, wifi.hostname.clone()).unwrap());
+            spawner.spawn(net::portal::dns_task(&nets.ap).unwrap());
+            spawner.spawn(net::portal::dhcp_task(&nets.ap).unwrap());
+            spawner.spawn(net::mdns::task(&nets.sta, wifi.hostname.clone()).unwrap());
             #[cfg(feature = "mqtt")]
             if mqtt_enabled {
-                spawner.spawn(net::mqtt::task(stacks.sta).unwrap());
+                spawner.spawn(net::mqtt::task(&nets.sta).unwrap());
             }
-            spawner.spawn(net::wifi_task(controller, wifi, ap_name, stacks.sta).unwrap());
+            spawner.spawn(net::wifi_task(controller, wifi, ap_name, &nets.sta).unwrap());
         }
         Err(e) => warn!("wifi: {e:?}"),
     }

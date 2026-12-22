@@ -27,6 +27,7 @@ export interface ServerParameter {
   min?: number;
   max?: number;
   options?: ParameterOption[];
+  requiresReboot?: boolean;
 }
 
 // UI parameter metadata - everything needed for display
@@ -39,6 +40,7 @@ export interface ParameterTemplate {
   defaultValue: string | number | boolean;
   options?: ParameterOption[];
   requiredParameters?: Record<string, string | number | boolean>;
+  requiresReboot?: boolean;
 }
 
 export interface Parameter extends ParameterTemplate {

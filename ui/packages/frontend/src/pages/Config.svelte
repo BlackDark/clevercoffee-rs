@@ -25,7 +25,6 @@
     areRequiredParametersMet,
     getMissingRequiredParametersMessage,
   } from "@/lib/parameter-utils";
-  import { parameterRequiresReboot } from "@/lib/parameter-reboot-required";
   import type { Parameter } from "@/lib/parameter-types";
   import ParameterInput from "../components/ParameterInput.svelte";
   import ConfirmDialog from "../components/ConfirmDialog.svelte";
@@ -84,9 +83,11 @@
   }
   async function save() {
     const submitted = changes.map((p) => ({ name: p.name, value: p.value }));
+    // Read before saving: the refetch empties `changes`.
+    const needsReboot = changes.some((p) => p.requiresReboot);
     try {
       await machine.save.mutateAsync(submitted);
-      reboot = submitted.some((p) => parameterRequiresReboot(p.name));
+      reboot = needsReboot;
       draft.edits = {};
       confirm = false;
       toast.success(m.config_parameters_saved());

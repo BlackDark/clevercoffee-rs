@@ -324,6 +324,7 @@
   },
   {
     "name": "display.inverted",
+    "requiresReboot": true,
     "displayName": "Invert Display",
     "section": 5,
     "position": 902,
@@ -392,6 +393,7 @@
   },
   {
     "name": "hardware.leds.brew.enabled",
+    "requiresReboot": true,
     "displayName": "Enable Brew LED",
     "section": 4,
     "position": 2311,
@@ -404,6 +406,7 @@
   },
   {
     "name": "hardware.leds.brew.inverted",
+    "requiresReboot": true,
     "displayName": "Invert Brew LED",
     "section": 4,
     "position": 2312,
@@ -416,6 +419,7 @@
   },
   {
     "name": "hardware.leds.status.enabled",
+    "requiresReboot": true,
     "displayName": "Enable Status LED",
     "section": 4,
     "position": 2301,
@@ -428,6 +432,7 @@
   },
   {
     "name": "hardware.leds.status.inverted",
+    "requiresReboot": true,
     "displayName": "Invert Status LED",
     "section": 4,
     "position": 2302,
@@ -440,6 +445,7 @@
   },
   {
     "name": "hardware.leds.steam.enabled",
+    "requiresReboot": true,
     "displayName": "Enable Steam LED",
     "section": 4,
     "position": 2321,
@@ -452,6 +458,7 @@
   },
   {
     "name": "hardware.leds.steam.inverted",
+    "requiresReboot": true,
     "displayName": "Invert Steam LED",
     "section": 4,
     "position": 2322,
@@ -464,6 +471,7 @@
   },
   {
     "name": "hardware.oled.address",
+    "requiresReboot": true,
     "displayName": "I2C Address",
     "section": 11,
     "position": 2003,
@@ -478,6 +486,7 @@
   },
   {
     "name": "hardware.oled.enabled",
+    "requiresReboot": true,
     "displayName": "Enable OLED Display",
     "section": 11,
     "position": 2001,
@@ -490,6 +499,7 @@
   },
   {
     "name": "hardware.oled.type",
+    "requiresReboot": true,
     "displayName": "OLED Type",
     "section": 11,
     "position": 2002,
@@ -504,6 +514,7 @@
   },
   {
     "name": "hardware.relays.heater.trigger_type",
+    "requiresReboot": true,
     "displayName": "Heater Relay Trigger Type",
     "section": 12,
     "position": 2101,
@@ -518,6 +529,7 @@
   },
   {
     "name": "hardware.relays.pump.trigger_type",
+    "requiresReboot": true,
     "displayName": "Pump Relay Trigger Type",
     "section": 12,
     "position": 2103,
@@ -532,6 +544,7 @@
   },
   {
     "name": "hardware.relays.valve.trigger_type",
+    "requiresReboot": true,
     "displayName": "Valve Relay Trigger Type",
     "section": 12,
     "position": 2102,
@@ -546,6 +559,7 @@
   },
   {
     "name": "hardware.sensors.pressure.enabled",
+    "requiresReboot": true,
     "displayName": "Enable Pressure Sensor",
     "section": 4,
     "position": 2411,
@@ -582,6 +596,7 @@
   },
   {
     "name": "hardware.sensors.scale.enabled",
+    "requiresReboot": true,
     "displayName": "Enable Scale",
     "section": 4,
     "position": 2501,
@@ -618,6 +633,7 @@
   },
   {
     "name": "hardware.sensors.scale.type",
+    "requiresReboot": true,
     "displayName": "Scale Type",
     "section": 15,
     "position": 2503,
@@ -633,6 +649,7 @@
   },
   {
     "name": "hardware.sensors.temperature.type",
+    "requiresReboot": true,
     "displayName": "Temperature Sensor Type",
     "section": 15,
     "position": 2401,
@@ -647,6 +664,7 @@
   },
   {
     "name": "hardware.sensors.watertank.enabled",
+    "requiresReboot": true,
     "displayName": "Enable Water Tank Sensor",
     "section": 4,
     "position": 2421,
@@ -659,6 +677,7 @@
   },
   {
     "name": "hardware.sensors.watertank.mode",
+    "requiresReboot": true,
     "displayName": "Water Tank Sensor Mode",
     "section": 15,
     "position": 2422,
@@ -685,6 +704,7 @@
   },
   {
     "name": "hardware.switches.brew.enabled",
+    "requiresReboot": true,
     "displayName": "Enable Brew Switch",
     "section": 13,
     "position": 2201,
@@ -697,6 +717,7 @@
   },
   {
     "name": "hardware.switches.brew.mode",
+    "requiresReboot": true,
     "displayName": "Brew Switch Mode",
     "section": 13,
     "position": 2203,
@@ -711,6 +732,7 @@
   },
   {
     "name": "hardware.switches.brew.type",
+    "requiresReboot": true,
     "displayName": "Brew Switch Type",
     "section": 13,
     "position": 2202,
@@ -725,6 +747,7 @@
   },
   {
     "name": "hardware.switches.hot_water.enabled",
+    "requiresReboot": true,
     "displayName": "Enable Water Switch",
     "section": 13,
     "position": 2231,
@@ -737,6 +760,7 @@
   },
   {
     "name": "hardware.switches.hot_water.mode",
+    "requiresReboot": true,
     "displayName": "Water Switch Mode",
     "section": 13,
     "position": 2233,
@@ -751,6 +775,7 @@
   },
   {
     "name": "hardware.switches.hot_water.type",
+    "requiresReboot": true,
     "displayName": "Water Switch Type",
     "section": 13,
     "position": 2232,
@@ -765,6 +790,7 @@
   },
   {
     "name": "hardware.switches.power.enabled",
+    "requiresReboot": true,
     "displayName": "Enable Power Switch",
     "section": 13,
     "position": 2221,
@@ -777,6 +803,7 @@
   },
   {
     "name": "hardware.switches.power.mode",
+    "requiresReboot": true,
     "displayName": "Power Switch Mode",
     "section": 13,
     "position": 2223,
@@ -791,6 +818,7 @@
   },
   {
     "name": "hardware.switches.power.type",
+    "requiresReboot": true,
     "displayName": "Power Switch Type",
     "section": 13,
     "position": 2222,
@@ -805,6 +833,7 @@
   },
   {
     "name": "hardware.switches.steam.enabled",
+    "requiresReboot": true,
     "displayName": "Enable Steam Switch",
     "section": 13,
     "position": 2211,
@@ -817,6 +846,7 @@
   },
   {
     "name": "hardware.switches.steam.mode",
+    "requiresReboot": true,
     "displayName": "Steam Switch Mode",
     "section": 13,
     "position": 2213,
@@ -831,6 +861,7 @@
   },
   {
     "name": "hardware.switches.steam.type",
+    "requiresReboot": true,
     "displayName": "Steam Switch Type",
     "section": 13,
     "position": 2212,
@@ -845,6 +876,7 @@
   },
   {
     "name": "mqtt.broker",
+    "requiresReboot": true,
     "displayName": "MQTT Broker",
     "section": 8,
     "position": 1011,
@@ -856,6 +888,7 @@
   },
   {
     "name": "mqtt.enabled",
+    "requiresReboot": true,
     "displayName": "MQTT Enabled",
     "section": 8,
     "position": 1001,
@@ -868,6 +901,7 @@
   },
   {
     "name": "mqtt.hassio.enabled",
+    "requiresReboot": true,
     "displayName": "Hass.io enabled",
     "section": 8,
     "position": 1021,
@@ -880,6 +914,7 @@
   },
   {
     "name": "mqtt.hassio.prefix",
+    "requiresReboot": true,
     "displayName": "Hass.io Prefix",
     "section": 8,
     "position": 1022,
@@ -891,6 +926,7 @@
   },
   {
     "name": "mqtt.password",
+    "requiresReboot": true,
     "displayName": "Password",
     "section": 8,
     "position": 1014,
@@ -902,6 +938,7 @@
   },
   {
     "name": "mqtt.port",
+    "requiresReboot": true,
     "displayName": "MQTT Port",
     "section": 8,
     "position": 1012,
@@ -914,6 +951,7 @@
   },
   {
     "name": "mqtt.topic",
+    "requiresReboot": true,
     "displayName": "Topic Prefix",
     "section": 8,
     "position": 1015,
@@ -925,6 +963,7 @@
   },
   {
     "name": "mqtt.username",
+    "requiresReboot": true,
     "displayName": "Username",
     "section": 8,
     "position": 1013,
@@ -1150,6 +1189,7 @@
   },
   {
     "name": "system.hostname",
+    "requiresReboot": true,
     "displayName": "Hostname",
     "section": 9,
     "position": 1101,
@@ -1180,6 +1220,7 @@
   },
   {
     "name": "system.wifi.ssid",
+    "requiresReboot": true,
     "displayName": "WiFi SSID",
     "section": 9,
     "position": 1204,
@@ -1191,6 +1232,7 @@
   },
   {
     "name": "system.wifi.password",
+    "requiresReboot": true,
     "displayName": "WiFi Password",
     "section": 9,
     "position": 1205,
@@ -1202,6 +1244,7 @@
   },
   {
     "name": "system.offline_mode",
+    "requiresReboot": true,
     "displayName": "Offline Mode",
     "section": 9,
     "position": 1103,

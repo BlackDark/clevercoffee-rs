@@ -1,9 +1,6 @@
 import * as m from "@/paraglide/messages.js";
 
-/** Formatting and timing for the Diagnostics page. */
-
-/** Delay before reopening the metrics stream after the device refused it. */
-export const RECONNECT_MS = 2_000;
+/** Formatting for the Diagnostics page. */
 
 /** `90061000` ms as `1d 01:01:01`. */
 export function formatUptime(ms: number): string {

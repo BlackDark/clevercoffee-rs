@@ -20,6 +20,7 @@
   import { onMount } from "svelte";
   import { createQuery } from "@tanstack/svelte-query";
   import { apiJsonFetch, SERVER_BASE_URL } from "@/lib/api-config";
+  import { openEventStream } from "@/lib/event-stream";
   import { useMachine } from "@/lib/machine.svelte";
   import { HistoryDataSchema, TemperatureDataSchema } from "@/lib/schemas";
   import {
@@ -70,33 +71,33 @@
   $effect(() => {
     if (history.data) chart = historyToChart(history.data);
   });
-  onMount(() => {
-    const events = new EventSource(`${SERVER_BASE_URL}/events`);
-    events.onopen = () => {
-      stream = "live";
-    };
-    events.onerror = () => {
-      stream = "reconnecting";
-    };
-    events.addEventListener("new_temps", (event) => {
-      let payload: unknown;
-      try {
-        payload = JSON.parse(event.data || "null");
-      } catch {
-        stream = "invalid";
-        return;
-      }
-      const parsed = TemperatureDataSchema.safeParse(payload);
-      if (!parsed.success) {
-        stream = "invalid";
-        return;
-      }
-      live = parsed.data;
-      stream = "live";
-      chart = appendSample(chart, parsed.data);
-    });
-    return () => events.close();
-  });
+  onMount(() =>
+    openEventStream(`${SERVER_BASE_URL}/events`, "new_temps", {
+      onOpen: () => {
+        stream = "live";
+      },
+      onDrop: () => {
+        stream = "reconnecting";
+      },
+      onEvent: (data) => {
+        let payload: unknown;
+        try {
+          payload = JSON.parse(data || "null");
+        } catch {
+          stream = "invalid";
+          return;
+        }
+        const parsed = TemperatureDataSchema.safeParse(payload);
+        if (!parsed.success) {
+          stream = "invalid";
+          return;
+        }
+        live = parsed.data;
+        stream = "live";
+        chart = appendSample(chart, parsed.data);
+      },
+    }),
+  );
   async function save(event: SubmitEvent) {
     event.preventDefault();
     if (!target) return;

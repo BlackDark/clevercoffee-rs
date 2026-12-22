@@ -19,6 +19,7 @@ Deviations:
 - `crates/core/src/config.rs`: every parameter in one `define_params!` table (key, type, limits, default, UI metadata). Adding a parameter = one row.
 - `crates/api`: JSON/form/multipart/provisioning formats. `crates/web`: routes over the `Backend` trait (tokio-tested in `tests/http.rs`). `crates/mqtt`: entities and HA discovery.
 - `crates/display`: all screens, `render(&mut Frame, &View)`; `tests.rs` fails on any clipped pixel or missing glyph.
+- `crates/net`: the state of a network (link, address) for several waiting tasks, one waker per task.
 - `crates/{pid,tsic,onewire,hx711,abp2,oled,blescale}`: drivers and protocols, hardware behind embedded-hal traits.
 - `firmware/`: separate workspace (Xtensa). Only wiring: tasks, pins, flash, network. Logic belongs in a crate.
 - `tools/`: `screens` (PNG contact sheet), `provision` (cc_prov blob), `bench` (device smoke tests).
@@ -47,6 +48,7 @@ Same PR, only what the change touches:
 - `shared::with` is a critical section: copy out, never render, format large JSON or do I/O inside it.
 - Big buffers go on the heap (reclaimed RAM), not in task futures: a configured Bluetooth scale takes 64 KB of main RAM in `full` (ADR 0001, 0008). Allocations a request can trigger are fallible: a failed allocation is a panic and a reboot. `cc_web::MIN_FREE_HEAP` admits a request only with 8 KB free; a route that allocates more checks for itself (`try_reserve`).
 - A task that can block must not run on the control executor.
+- At most one task waits on an embassy primitive that keeps one waker (`Stack::wait_*`, `Mutex`, `Signal`): two wake each other forever. Use `cc_net`.
 
 ## Git
 

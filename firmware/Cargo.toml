@@ -39,6 +39,7 @@ esp32 = [
 [dependencies]
 cc-core = { path = "../crates/core" }
 cc-api = { path = "../crates/api" }
+cc-net = { path = "../crates/net" }
 cc-web = { path = "../crates/web" }
 cc-tsic = { path = "../crates/tsic" }
 cc-onewire = { path = "../crates/onewire" }

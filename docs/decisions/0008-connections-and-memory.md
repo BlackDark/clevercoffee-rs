@@ -59,3 +59,11 @@ The web UI answered only in short windows (or not at all, 70 to 190 s after a bo
 ## Revision 2026-12-13: `xtensa-lx-rt` no longer vendored
 
 `xtensa-lx-rt` 0.24.0 emits `Reset` as one `global_asm!` block, the fix the vendored copy carried. The vendored crates are now `smoltcp` and `embassy-net`, both for the listen backlog.
+
+## Revision 2026-12-22: idle tasks no longer wake each other
+
+embassy-net's `Stack::wait_*` and embassy's `Mutex` keep one waker. A second waiting task replaces the first one's and wakes it; the first registers again and wakes the second, forever. The HTTP workers waited on both (link down, turn at the listener), so with a network up the thread executor never slept. The control loop was not affected: its executor interrupts this one.
+
+- One task per network waits on the stack and publishes its state (`net::state_task`); the others wait in `cc_net::Network`, which has a waker per task.
+- `TcpListener` (vendored embassy-net) queues waiting `accept` calls in a `FairSemaphore` instead of a `Mutex`.
+- Host simulation with the vendored stack, polls per second with idle workers: about 10 million before (2 or 4 workers), 0 now.

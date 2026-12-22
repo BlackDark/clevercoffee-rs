@@ -4,7 +4,7 @@ Ordered by value. Remove an item when it lands.
 
 ## Needs the bench
 
-- xarxa (ADR 0008): ran on 2026-12-22 (`just bench`, OTA, watchdog, portal, absent MQTT broker). The early DHCP retry gives the address 3.3 s after a reset, 6 of 6 boots. Left: a connected MQTT broker, the home network off and on with two UI tabs open, and `minFreeHeap`/`minFreeStack` of `standard` and of `full` with a Bluetooth scale (`PACKETS_WITH_BLE` in `firmware/src/net/mod.rs`).
+- xarxa (ADR 0008): ran on 2026-12-22 (`just bench`, OTA, watchdog, portal, absent MQTT broker, 5 minutes with a connected one; address 3.3 s after a reset, 10 of 10 boots). Left: the home network off and on with two UI tabs open, and `minFreeHeap`/`minFreeStack` of `standard` and of `full` with a Bluetooth scale (`PACKETS_WITH_BLE` in `firmware/src/net/mod.rs`).
 - Heap and stack with a Bluetooth scale connected (`full`, two home-network workers); the other images are in docs/firmware.md. Then move part of `full`'s main stack (22 KB never used without a scale) to the heap.
 - Control-loop worst case with `system.timing_debug.enabled` during a BLE scale connect (a firmware upload: 50 ms, docs/firmware.md).
 - TSIC on a machine: the bench ran 10 min plus an HTTP burst without a parity or framing error; confirm next to the heater and pump relays, and with a long cable. About one frame in 120 ends in an RMT `ReceiverError` (the log line names it); find the cause.

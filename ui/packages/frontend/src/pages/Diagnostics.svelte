@@ -6,13 +6,13 @@
   import { Activity, AlertTriangle, Info } from "@lucide/svelte";
   import { API_BASE_URL, SERVER_BASE_URL } from "@/lib/api-config";
   import {
-    RECONNECT_MS,
     formatKiB,
     formatMicros,
     formatStack,
     formatUptime,
     saveResultName,
   } from "@/lib/diagnostics";
+  import { RECONNECT_MS, openEventStream } from "@/lib/event-stream";
   import { API_ROUTES } from "@/lib/routes";
   import { MetricsSchema, type Metrics } from "@/lib/schemas";
   import * as m from "@/paraglide/messages.js";
@@ -22,29 +22,19 @@
     "connecting",
   );
 
-  // The device pushes metrics each second. A refused stream (503: busy or low
-  // memory) is not retried by the browser, so reopen it by hand.
-  onMount(() => {
-    let source: EventSource | undefined;
-    let retry: ReturnType<typeof setTimeout> | undefined;
-    const connect = () => {
-      const events = new EventSource(`${SERVER_BASE_URL}/events?metrics=1`);
-      source = events;
-      events.onopen = () => {
+  // The device pushes metrics each second.
+  onMount(() =>
+    openEventStream(`${SERVER_BASE_URL}/events?metrics=1`, "metrics", {
+      onOpen: () => {
         stream = "live";
-      };
-      events.onerror = () => {
-        // The browser retries a dropped stream itself; only a refused one (CLOSED) is ours.
-        if (events.readyState === EventSource.CLOSED) {
-          stream = "reconnecting";
-          clearTimeout(retry);
-          retry = setTimeout(connect, RECONNECT_MS);
-        }
-      };
-      events.addEventListener("metrics", (event) => {
+      },
+      onDrop: (refused) => {
+        if (refused) stream = "reconnecting";
+      },
+      onEvent: (data) => {
         let payload: unknown;
         try {
-          payload = JSON.parse(event.data);
+          payload = JSON.parse(data);
         } catch {
           stream = "invalid";
           return;
@@ -56,14 +46,9 @@
         }
         metrics = parsed.data;
         stream = "live";
-      });
-    };
-    connect();
-    return () => {
-      clearTimeout(retry);
-      source?.close();
-    };
-  });
+      },
+    }),
+  );
 </script>
 
 {#snippet row(label: string, value: string)}

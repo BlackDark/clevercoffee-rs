@@ -97,7 +97,7 @@ opt-level = "s"
 
 [patch.crates-io]
 # Until their releases (docs/todo.md, ADR 0008): embassy-net on xarxa and edge-nal-embassy
-# for it are unreleased; xarxa 0.15.0 has two CleverCoffee patches.
+# for it are unreleased; xarxa 0.15.0 has three CleverCoffee patches.
 xarxa = { path = "vendor/xarxa" }
 embassy-net = { path = "vendor/embassy-net" }
 edge-nal-embassy = { path = "vendor/edge-nal-embassy" }

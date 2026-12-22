@@ -8,13 +8,13 @@ use edge_nal::UdpBind;
 use embassy_time::{Duration, Instant, Timer};
 use log::warn;
 
-use super::{AP_IP, Net};
+use super::{AP_IP, MAX_DATAGRAM, Net};
 
 #[embassy_executor::task]
 pub async fn dns_task(ap: &'static Net) -> ! {
     let udp = ap.udp();
     let mut tx = alloc::vec![0; 512];
-    let mut rx = alloc::vec![0; 512];
+    let mut rx = alloc::vec![0; MAX_DATAGRAM];
     loop {
         let r = edge_captive::io::run(
             &udp,
@@ -33,7 +33,7 @@ pub async fn dns_task(ap: &'static Net) -> ! {
 #[embassy_executor::task]
 pub async fn dhcp_task(ap: &'static Net) -> ! {
     let udp = ap.udp();
-    let mut buf = alloc::vec![0u8; 1024];
+    let mut buf = alloc::vec![0u8; MAX_DATAGRAM];
     let start = Instant::now();
     let mut server = Server::<_, 4>::new(|| start.elapsed().as_secs(), AP_IP);
     let mut gw = [AP_IP];

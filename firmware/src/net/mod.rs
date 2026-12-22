@@ -134,6 +134,11 @@ macro_rules! mk_static {
     }};
 }
 
+/// The largest UDP payload that arrives in one frame (fragments are not reassembled).
+/// Receive buffers of servers hold it: a longer datagram than the buffer is an error on
+/// xarxa, which ends the edge-net servers. smoltcp dropped it silently.
+pub const MAX_DATAGRAM: usize = 1500 - 20 - 8;
+
 /// Packet buffers for both networks, 1.5 KB each. One per frame in flight; the driver
 /// keeps one per interface, a UDP socket queues at most four.
 const PACKETS: usize = 12;

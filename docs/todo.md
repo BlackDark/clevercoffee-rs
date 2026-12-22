@@ -4,6 +4,7 @@ Ordered by value. Remove an item when it lands.
 
 ## Needs the bench
 
+- xarxa (ADR 0008): ran on 2026-12-22 (`just bench`, OTA, watchdog, portal, absent MQTT broker, 5 minutes with a connected one, a phone hotspot off and on; address 3.3 s after a reset, 10 of 10 boots). Left: `minFreeHeap`/`minFreeStack` of `standard` and of `full` with a Bluetooth scale (`PACKETS_WITH_BLE` in `firmware/src/net/mod.rs`).
 - Heap and stack with a Bluetooth scale connected (`full`, two home-network workers); the other images are in docs/firmware.md. Then move part of `full`'s main stack (22 KB never used without a scale) to the heap.
 - Control-loop worst case with `system.timing_debug.enabled` during a BLE scale connect (a firmware upload: 50 ms, docs/firmware.md).
 - TSIC on a machine: the bench ran 10 min plus an HTTP burst without a parity or framing error; confirm next to the heater and pump relays, and with a long cable. About one frame in 120 ends in an RMT `ReceiverError` (the log line names it); find the cause.
@@ -12,8 +13,8 @@ Ordered by value. Remove an item when it lands.
 
 ## Found on the bench, not fixed yet
 
-- smoltcp rate limits ARP requests with one timer for the whole neighbor cache (`iface/neighbor.rs`); ours is per address (ADR 0008, revision 2026-11-01). Report it upstream with the bench result; drop the patch when `limit_rate` is per address there.
-- smoltcp has no listen backlog. Ours (`tcp::Listener` queues SYNs, `Socket::accept` replays one into an idle socket) follows the design a maintainer proposed on smoltcp-rs/smoltcp#1133 (closed); propose it upstream with the bench data, together with `TcpListener` for embassy-net, then drop `firmware/vendor/{smoltcp,embassy-net}` (embassy-net 0.9 is on smoltcp 0.13; 0.14 is out). The drafts written for #1120 describe the older SYN-drop variant.
+- `firmware/vendor` waits for upstream. Drop `embassy-net` and `edge-nal-embassy` (unmodified copies) when they are released on xarxa, `net/http_socket.rs` when picoserve supports it (sammhicks/picoserve#124), and `xarxa` when it wakes a replaced waiter (embassy-rs/xarxa#48, #49) expires queued SYNs and retries a DISCOVER early (both not reported yet). embassy-rs takes no AI-written issues, PR texts or comments: write them yourself.
+- xarxa has a DHCP server (`Iface::set_dhcpv4_server`): it could replace `edge-dhcp` and `portal::dhcp_task`.
 - WiFi setup in the web UI: a "Connect to WiFi" card on the portal's home page with a network scan, instead of SSID and password under Configuration → System. Needs a scan endpoint.
 - The MQTT session drops during a firmware upload (flash stalls) and reconnects after it.
 

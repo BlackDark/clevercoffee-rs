@@ -1,10 +1,11 @@
-//! Networking: WiFi station (home network) and access point (setup portal), each with
-//! its own IP stack. The web server listens on both.
+//! Networking: WiFi station (home network) and access point (setup portal), two
+//! interfaces of one IP stack. The web server listens on both.
 //!
 //! Without credentials, or when the station cannot connect for
 //! [`AP_FALLBACK_AFTER`], the access point `CleverCoffee-XXXX` opens (password
 //! [`AP_PASSWORD`]) and the same web UI is reachable at `http://192.168.4.1`.
 
+mod http_socket;
 pub mod portal;
 pub mod web;
 
@@ -13,13 +14,16 @@ pub mod mqtt;
 
 pub mod mdns;
 
-use core::future::Future;
+use core::future::Future as _;
 use core::net::Ipv4Addr;
 use core::task::Poll;
 
 use embassy_futures::select::{Either, select};
-use embassy_net::tcp::{PendingConnection, TcpListener};
-use embassy_net::{Ipv4Cidr, Runner, Stack, StackResources, StaticConfigV4};
+use embassy_net::iface::Iface;
+use embassy_net::iface::dhcpv4::DhcpConfig;
+use embassy_net::tcp::TcpListener;
+use embassy_net::wire::{IpAddr, IpCidr, Ipv4Cidr};
+use embassy_net::{Runner, Stack, StackStorage, StaticPool};
 use embassy_time::{Duration, Instant, Timer};
 use esp_radio::wifi::{
     AuthenticationMethodConfig, Config as WifiConfig, Interface, WifiController, ap, ap::AccessPointConfig,
@@ -31,6 +35,8 @@ use log::{info, warn};
 use crate::shared;
 
 pub const AP_IP: Ipv4Addr = Ipv4Addr::new(192, 168, 4, 1);
+/// The access point's address and the range of its clients.
+pub const AP_NETWORK: Ipv4Cidr = Ipv4Cidr::new(AP_IP, 24);
 pub const AP_PASSWORD: &str = "CleverCoffee";
 pub const AP_FALLBACK_AFTER: Duration = Duration::from_secs(120);
 /// Station retries while the access point is open, and none while a client is on it.
@@ -38,40 +44,47 @@ pub const AP_FALLBACK_AFTER: Duration = Duration::from_secs(120);
 /// normal 5 s the portal barely answered (macOS showed a blank portal window).
 pub const STATION_RETRY_WITH_AP: Duration = Duration::from_secs(60);
 
-/// Tasks that wait for the state of one network: HTTP workers, mDNS, MQTT, WiFi.
+/// Tasks that wait for the home network or the access point: the HTTP workers, WiFi,
+/// mDNS and MQTT.
 const WAITERS: usize = web::WORKERS + 3;
 
-/// One network: its IP stack, its state and its web server port.
+/// One network: its interface, its state for the tasks that wait for it, and port 80.
 pub struct Net {
-    pub stack: Stack<'static>,
+    pub iface: Iface<'static>,
     state: cc_net::Network<WAITERS>,
-    /// Port 80: connection requests wait here for an HTTP worker.
-    pub http: TcpListener<'static>,
+    /// Connection requests wait here for an HTTP worker.
+    http: cc_net::Turns<TcpListener<'static>, { web::WORKERS }>,
 }
 
 impl Net {
-    fn new(stack: Stack<'static>, backlog: &'static mut [Option<PendingConnection>]) -> Self {
+    fn new(iface: Iface<'static>) -> Self {
+        let mut listener = TcpListener::new(iface.stack()).expect("one listener per interface");
+        listener
+            .bind_to_iface(Some(iface.handle()))
+            .expect("listener is closed");
+        listener.listen(80).expect("port 80 is free");
         Self {
-            stack,
+            iface,
             state: cc_net::Network::new(),
-            http: TcpListener::new(stack, backlog, 80).expect("port 80 is valid"),
+            http: cc_net::Turns::new(listener),
         }
     }
 
-    /// This task's view of the network state, instead of `Stack::wait_*` ([`state_task`]).
     pub fn waiter(&self) -> cc_net::Waiter<'_, WAITERS> {
-        self.state.waiter().expect("WAITERS counts every waiting task")
+        self.state.waiter().expect("WAITERS covers every task")
+    }
+
+    /// UDP sockets that see this network only: both networks share a stack, and the
+    /// portal's DHCP server must not answer on the home network.
+    pub fn udp(&self) -> edge_nal_embassy::Udp<'static> {
+        edge_nal_embassy::Udp::new(self.iface.stack()).bound_to(self.iface.handle())
     }
 }
 
-pub struct Stacks {
+pub struct Networks {
     pub sta: Net,
     pub ap: Net,
 }
-
-/// Connection requests a network holds for the HTTP workers. A page load opens about
-/// eight connections, a second tab as many again.
-const HTTP_BACKLOG: usize = 8;
 
 /// What the WiFi task needs from the config, read once at boot.
 pub struct WifiSettings {
@@ -121,74 +134,91 @@ macro_rules! mk_static {
     }};
 }
 
-/// Builds both IP stacks; returns them with their runners.
-pub fn stacks(
-    hostname: &str,
-    seed: u64,
-) -> (
-    &'static Stacks,
-    Runner<'static, Interface>,
-    Runner<'static, Interface>,
-) {
-    let mut dhcp = embassy_net::DhcpConfig::default();
-    dhcp.hostname = hostname.try_into().ok();
-    let (sta, sta_runner) = embassy_net::new(
-        Interface::station(),
-        embassy_net::Config::dhcpv4(dhcp),
-        mk_static!(StackResources<10>, StackResources::new()),
-        seed,
-    );
-    let (ap, ap_runner) = embassy_net::new(
-        Interface::access_point(),
-        embassy_net::Config::ipv4_static(StaticConfigV4 {
-            address: Ipv4Cidr::new(AP_IP, 24),
-            gateway: Some(AP_IP),
-            dns_servers: heapless::Vec::new(),
-        }),
-        mk_static!(StackResources<8>, StackResources::new()),
-        seed.rotate_left(17),
-    );
-    // One `mk_static!` per listener: each expands to its own static cell.
-    let sta_backlog = mk_static!([Option<PendingConnection>; HTTP_BACKLOG], [None; HTTP_BACKLOG]);
-    let ap_backlog = mk_static!([Option<PendingConnection>; HTTP_BACKLOG], [None; HTTP_BACKLOG]);
-    let stacks = Stacks {
-        sta: Net::new(sta, sta_backlog),
-        ap: Net::new(ap, ap_backlog),
-    };
-    (mk_static!(Stacks, stacks), sta_runner, ap_runner)
+/// The largest UDP payload that arrives in one frame (fragments are not reassembled).
+/// Receive buffers of servers hold it: a longer datagram than the buffer is an error on
+/// xarxa, which ends the edge-net servers. smoltcp dropped it silently.
+pub const MAX_DATAGRAM: usize = 1500 - 20 - 8;
+
+/// Packet buffers for both networks, 1.5 KB each. One per frame in flight; the driver
+/// keeps one per interface, a UDP socket queues at most four.
+const PACKETS: usize = 12;
+/// With a Bluetooth scale the heap is 64 KB smaller (ADR 0008).
+const PACKETS_WITH_BLE: usize = 8;
+
+/// `N` packet buffers on the heap (reclaimed RAM), once: main RAM has no room.
+fn packets<const N: usize>() -> &'static mut StaticPool<1514, N, 4> {
+    alloc::boxed::Box::leak(alloc::boxed::Box::new(StaticPool::new()))
 }
 
-#[embassy_executor::task(pool_size = 2)]
-pub async fn net_task(mut runner: Runner<'static, Interface>) -> ! {
+/// Builds the IP stack with the station and access point interfaces.
+pub fn networks(hostname: &str, seed: u64, ble_scale: bool) -> (&'static Networks, Runner<'static>) {
+    let storage = mk_static!(StackStorage<'static>, StackStorage::new());
+    let (stack, runner) = if ble_scale {
+        Stack::new(storage, packets::<PACKETS_WITH_BLE>(), seed)
+    } else {
+        Stack::new(storage, packets::<PACKETS>(), seed)
+    };
+    if stack.set_hostname(hostname).is_err() {
+        warn!("hostname {hostname} is too long for DHCP");
+    }
+    let sta = stack
+        .add_iface_borrowed(mk_static!(Interface, Interface::station()))
+        .expect("room for two interfaces");
+    let ap = stack
+        .add_iface_borrowed(mk_static!(Interface, Interface::access_point()))
+        .expect("room for two interfaces");
+    sta.set_dhcpv4(Some(DhcpConfig::default()))
+        .expect("WiFi is Ethernet");
+    let networks = mk_static!(
+        Networks,
+        Networks {
+            sta: Net::new(sta),
+            ap: Net::new(ap),
+        }
+    );
+    (networks, runner)
+}
+
+#[embassy_executor::task]
+pub async fn net_task(mut runner: Runner<'static>) -> ! {
     runner.run().await
 }
 
-/// Publishes the state of a network. The only task that waits on the stack itself: it
-/// keeps one waker, and several tasks would wake each other forever (`cc_net`).
+/// Publishes the state of a network. The only task that waits on the interface itself:
+/// it keeps one waker, and several tasks would wake each other forever (`cc_net`).
+///
+/// `address` is set while the link is up (access point). While it is down the address
+/// would take the packets of a home network that uses the same range.
 #[embassy_executor::task(pool_size = 2)]
-pub async fn state_task(net: &'static Net) -> ! {
-    let stack = net.stack;
-    let read = || {
-        let link_up = stack.is_link_up();
-        let config = if link_up { stack.config_v4() } else { None };
-        cc_net::State {
-            link_up,
-            ip: config.map(|c| c.address.address()),
-        }
-    };
+pub async fn state_task(net: &'static Net, address: Option<Ipv4Cidr>) -> ! {
+    let iface = net.iface;
     loop {
-        let state = read();
-        net.state.publish(state);
+        let link_up = iface.is_link_up();
+        if let Some(address) = address {
+            if !link_up {
+                iface.remove_ip_addr(address.address());
+            } else if !iface.has_ip_addr(address.address())
+                && let Err(e) = iface.add_ip_addr(IpCidr::V4(address))
+            {
+                warn!("net: {address}: {e:?}");
+            }
+        }
+        let generation = iface.config_generation();
+        let ip = iface.ip_addrs().iter().find_map(|a| match a.cidr.address() {
+            IpAddr::V4(ip) if link_up => Some(ip),
+            _ => None,
+        });
+        net.state.publish(cc_net::State { link_up, ip });
         let mut link = core::pin::pin!(async {
-            if state.link_up {
-                stack.wait_link_down().await;
+            if link_up {
+                iface.wait_link_down().await;
             } else {
-                stack.wait_link_up().await;
+                iface.wait_link_up().await;
             }
         });
-        // The stack wakes this task for the link and for its address.
+        // The interface wakes this task for the link and for its addresses.
         core::future::poll_fn(|cx| {
-            if link.as_mut().poll(cx).is_ready() || read() != state {
+            if link.as_mut().poll(cx).is_ready() || iface.config_generation() != generation {
                 Poll::Ready(())
             } else {
                 Poll::Pending
@@ -206,13 +236,13 @@ pub async fn wifi_task(
     ap_name: String<32>,
     sta: &'static Net,
 ) {
-    let mut net = sta.waiter();
     if w.ssid.is_empty() || w.offline {
         info!("wifi: no network configured, access point {ap_name} open");
         shared::with(|s| s.net.ap_active = true);
         // Dropping the controller stops the driver, and with it the access point.
         core::future::pending::<()>().await;
     }
+    let mut sta = sta.waiter();
     let mut ap_open = false;
     let mut ap_clients = 0u8;
     let mut failing_since = embassy_time::Instant::now();
@@ -220,7 +250,7 @@ pub async fn wifi_task(
         match controller.connect_async().await {
             Ok(_) => {
                 info!("wifi: connected to {}", w.ssid);
-                let ip = net.ip().await;
+                let ip = sta.ip().await;
                 info!("wifi: address {ip}");
                 shared::with(|s| {
                     s.net.wifi_connected = true;

@@ -19,7 +19,7 @@ Deviations:
 - `crates/core/src/config.rs`: every parameter in one `define_params!` table (key, type, limits, default, UI metadata). Adding a parameter = one row.
 - `crates/api`: JSON/form/multipart/provisioning formats. `crates/web`: routes over the `Backend` trait (tokio-tested in `tests/http.rs`). `crates/mqtt`: entities and HA discovery.
 - `crates/display`: all screens, `render(&mut Frame, &View)`; `tests.rs` fails on any clipped pixel or missing glyph.
-- `crates/net`: the state of a network (link, address) for several waiting tasks, one waker per task.
+- `crates/net`: what several network tasks wait for at once (link, address, a turn at the listener), one waker per task.
 - `crates/{pid,tsic,onewire,hx711,abp2,oled,blescale}`: drivers and protocols, hardware behind embedded-hal traits.
 - `firmware/`: separate workspace (Xtensa). Only wiring: tasks, pins, flash, network. Logic belongs in a crate.
 - `tools/`: `screens` (PNG contact sheet), `provision` (cc_prov blob), `bench` (device smoke tests).
@@ -48,7 +48,8 @@ Same PR, only what the change touches:
 - `shared::with` is a critical section: copy out, never render, format large JSON or do I/O inside it.
 - Big buffers go on the heap (reclaimed RAM), not in task futures: a configured Bluetooth scale takes 64 KB of main RAM in `full` (ADR 0001, 0008). Allocations a request can trigger are fallible: a failed allocation is a panic and a reboot. `cc_web::MIN_FREE_HEAP` admits a request only with 8 KB free; a route that allocates more checks for itself (`try_reserve`).
 - A task that can block must not run on the control executor.
-- At most one task waits on an embassy primitive that keeps one waker (`Stack::wait_*`, `Mutex`, `Signal`): two wake each other forever. Use `cc_net`.
+- At most one task waits on an embassy primitive that keeps one waker (`Iface::wait_*`, `Mutex`, `Signal`): two wake each other forever. Use `cc_net`.
+- Both networks share one IP stack: bind every socket to its interface (`Net::udp`, `bind_to_iface`).
 
 ## Git
 
@@ -81,4 +82,4 @@ Same PR, only what the change touches:
 - `requires rustc 1.100` on `just build`: esp toolchain outdated, run the `espup install` line from `just setup`. It writes `firmware/.esp-env.sh` (git-ignored); recipes source it, else `~/export-esp.sh`.
 - `mise install` fails with 404: pinned espup version has no GitHub release; pin an existing one.
 - `slow_firmware_upload_is_not_cut_off` (`crates/web/tests/http.rs`) flakes under full `just check` load; passes alone.
-- `firmware/vendor/` holds patched `smoltcp` (listen backlog, ARP rate limit per address) and `embassy-net` (listen backlog). `xtensa-lx-rt` 0.24.0 replaced the vendored 0.23.0 boot patch. Each remaining patch is marked `CleverCoffee patch`. `just vendor-test` runs smoltcp's tests. Remove when upstream fixes them (docs/todo.md).
+- `firmware/vendor/` holds `xarxa` 0.15.0 with three patches (a replaced waiter is woken, queued SYNs expire, DHCP retries early; marked `CleverCoffee patch`), and unmodified sources of the unreleased `embassy-net` (embassy-rs/embassy 7a3c6226) and `edge-nal-embassy` (sysgrok/edge-net 1da8bf2); only their manifests name crates.io versions. `just vendor-test` runs xarxa's tests. Remove when upstream releases them (docs/todo.md).

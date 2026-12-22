@@ -116,3 +116,52 @@ fn a_waiter_slot_returns() {
     drop(first);
     assert!(net.waiter().is_some());
 }
+
+/// The HTTP workers: each waits for its turn at the listener or the link going down.
+#[test]
+fn turns_are_in_order_and_queued_tasks_sleep() {
+    let net = Network::<4>::new();
+    net.publish(UP);
+    let turns = Turns::<Vec<usize>, 4>::new(Vec::new());
+    let request = Network::<4>::new();
+    let mut ex = Executor::default();
+    for id in 0..4 {
+        let mut request = request.waiter().unwrap();
+        let turns = &turns;
+        ex.spawn(async move {
+            let mut turn = turns.turn().await.unwrap();
+            request.link_up().await;
+            turn.resource.push(id);
+        });
+    }
+    assert_eq!(ex.run_until_idle(), 4);
+    request.publish(UP);
+    ex.run_until_idle();
+    assert_eq!(*turns.inner.try_lock().unwrap(), [0, 1, 2, 3]);
+}
+
+/// A worker that gives up its place in the queue does not block the others.
+#[test]
+fn a_cancelled_wait_passes_the_turn_on() {
+    let turns = Turns::<(), 4>::new(());
+    let got = Cell::new(false);
+    let first = Network::<1>::new();
+    let mut hold = first.waiter().unwrap();
+    let mut ex = Executor::default();
+    let turns = &turns;
+    ex.spawn(async move {
+        let _turn = turns.turn().await;
+        hold.link_up().await;
+    });
+    ex.spawn(async move {
+        let _ = turns.turn().await;
+    });
+    ex.spawn(async {
+        got.set(turns.turn().await.is_some());
+    });
+    ex.run_until_idle();
+    drop(ex.0.remove(1));
+    first.publish(UP);
+    ex.run_until_idle();
+    assert!(got.get());
+}

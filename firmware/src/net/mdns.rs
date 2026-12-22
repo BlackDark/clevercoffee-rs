@@ -12,14 +12,13 @@ use edge_mdns::host::Host;
 use edge_mdns::io::{Mdns, bind};
 use edge_mdns::{HostAnswer, HostAnswers, HostAnswersMdnsHandler, MdnsError, NameSlice, RecordDataChain};
 use edge_nal::UdpSplit;
-use edge_nal_embassy::{Udp, UdpBuffers};
 use embassy_sync::blocking_mutex::raw::NoopRawMutex;
 use embassy_sync::signal::Signal;
 use embassy_time::{Duration, Timer};
 use heapless::String;
 use log::{info, warn};
 
-use super::Net;
+use super::{MAX_DATAGRAM, Net};
 
 /// Type bitmap of an NSEC record listing only A (RFC 4034 §4.1.2: window 0, one
 /// byte, bit 1).
@@ -50,12 +49,10 @@ impl HostAnswers for V4Only<'_> {
 
 #[embassy_executor::task]
 pub async fn task(sta: &'static Net, hostname: String<32>) -> ! {
-    // Buffers on the heap, see `web::task`. Answers (one A record) are small; queries
-    // larger than 1 KB are dropped, which costs an answer only if ours was among them.
-    let buffers = alloc::boxed::Box::new(UdpBuffers::<1, 512, 1024, 2>::new());
-    let udp = Udp::new(sta.stack, &*buffers);
+    let udp = sta.udp();
     let mut net = sta.waiter();
-    let recv_buf = alloc::boxed::Box::new(VecBufAccess::<NoopRawMutex, 1024>::new());
+    // Buffers on the heap, see `web::task`. Answers (one A record) are small.
+    let recv_buf = alloc::boxed::Box::new(VecBufAccess::<NoopRawMutex, MAX_DATAGRAM>::new());
     let send_buf = alloc::boxed::Box::new(VecBufAccess::<NoopRawMutex, 512>::new());
     let signal = Signal::<NoopRawMutex, ()>::new();
     loop {

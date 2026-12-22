@@ -8,6 +8,8 @@ use embassy_futures::select::{Either, select};
 use embassy_net::tcp::{AcceptError, TcpSocket};
 use embassy_time::{Duration, Timer};
 
+use super::http_socket::{EmbassyTimer, HttpSocket};
+use super::{Net, Networks};
 use crate::shared::{self, RestartKind};
 use log::{debug, warn};
 
@@ -166,17 +168,17 @@ static DEVICE: Device = Device;
 /// lost packet costs about a second of TCP retransmission, and a write timeout ends
 /// the connection with a RST (seen under parallel downloads on the bench).
 static CONFIG: picoserve::Config = picoserve::Config::new(picoserve::Timeouts {
-    start_read_request: Duration::from_secs(5),
-    persistent_start_read_request: Duration::from_secs(1),
-    read_request: Duration::from_secs(3),
-    write: Duration::from_secs(5),
+    start_read_request: picoserve::time::Duration::from_secs(5),
+    persistent_start_read_request: picoserve::time::Duration::from_secs(1),
+    read_request: picoserve::time::Duration::from_secs(3),
+    write: picoserve::time::Duration::from_secs(5),
 })
 .close_connection_after_response();
 
 /// HTTP workers, shared by the home network and the access point: a boot runs one of
 /// them at a time (the device restarts when the home network comes back after the
 /// fallback, `net::wifi_task`). Each UI tab holds one for its event stream; a
-/// connection that finds every worker busy waits for its SYN retry (ADR 0008).
+/// connection that finds every worker busy waits in the listener's queue (ADR 0008).
 pub const WORKERS: usize = 4;
 /// With a Bluetooth scale the controller keeps its 64 KB and the heap is that much
 /// smaller: two workers (ADR 0008).
@@ -220,9 +222,9 @@ const HTTP_BUF: usize = 2048;
 /// Serves the home network if its link is up, else the access point, else whichever
 /// comes up first; again after every connection.
 #[embassy_executor::task(pool_size = WORKERS)]
-pub async fn task(id: usize, stacks: &'static super::Stacks, pool: &'static Pool) -> ! {
-    let mut sta = stacks.sta.waiter();
-    let mut ap = stacks.ap.waiter();
+pub async fn task(id: usize, nets: &'static Networks, pool: &'static Pool) -> ! {
+    let mut sta = nets.sta.waiter();
+    let mut ap = nets.ap.waiter();
     // Buffers only once a network is up.
     select(sta.link_up(), ap.link_up()).await;
     let app = cc_web::Api::new(&DEVICE, pool.streams).router();
@@ -233,36 +235,52 @@ pub async fn task(id: usize, stacks: &'static super::Stacks, pool: &'static Pool
     let mut http = alloc::vec![0; HTTP_BUF];
     loop {
         let (net, link) = if sta.is_link_up() {
-            (&stacks.sta, &mut sta)
+            (&nets.sta, &mut sta)
         } else if ap.is_link_up() {
-            (&stacks.ap, &mut ap)
+            (&nets.ap, &mut ap)
         } else {
             select(sta.link_up(), ap.link_up()).await;
             continue;
         };
-        let mut socket = TcpSocket::new(net.stack, &mut rx, &mut tx);
-        // A client that vanishes mid-handshake would hold the worker in SYN-RECEIVED; the
-        // SYN-ACK is retransmitted after 1 s, so 3 s covers a lost one.
-        socket.set_timeout(Some(Duration::from_secs(3)));
         // Waiting on a network that goes away (the home network drops, the fallback
         // opens the access point) would hold this worker forever.
-        match select(net.http.accept(&mut socket), link.link_down()).await {
-            Either::First(Ok(())) => {}
+        let accepted = select(accept(net, &mut rx, &mut tx), link.link_down()).await;
+        let mut socket = match accepted {
+            Either::First(Ok(socket)) => socket,
             // The client gave up during the handshake.
-            Either::First(Err(AcceptError::ConnectionReset)) => continue,
+            Either::First(Err(AcceptError::ConnectionReset)) | Either::Second(()) => continue,
             Either::First(Err(e)) => {
                 warn!("http {id}: accept: {e:?}");
+                // Not a busy loop if the error persists.
+                Timer::after(Duration::from_millis(100)).await;
                 continue;
             }
-            Either::Second(()) => continue,
-        }
+        };
         socket.set_keep_alive(Some(Duration::from_secs(30)));
         socket.set_timeout(Some(Duration::from_secs(45)));
-        if let Err(e) = picoserve::Server::new(&app, &CONFIG, &mut http)
-            .serve(socket)
+        if let Err(e) = picoserve::Server::custom(&app, EmbassyTimer, &CONFIG, &mut http)
+            .serve(HttpSocket(socket))
             .await
         {
             debug!("http {id}: {e:?}");
         }
     }
+}
+
+/// The next connection of `net`, once it is this worker's turn.
+async fn accept<'a>(
+    net: &'static Net,
+    rx: &'a mut [u8],
+    tx: &'a mut [u8],
+) -> Result<TcpSocket<'a, 'static>, AcceptError> {
+    let request = {
+        let mut turn = net.http.turn().await.ok_or(AcceptError::InvalidState)?;
+        turn.resource.accept().await?
+    };
+    let mut socket = TcpSocket::new(net.iface.stack(), rx, tx).map_err(|_| AcceptError::InvalidState)?;
+    // A client that vanishes mid-handshake would hold the worker in SYN-RECEIVED; the
+    // SYN-ACK is retransmitted after 1 s, so 3 s covers a lost one.
+    socket.set_timeout(Some(Duration::from_secs(3)));
+    socket.accept(request).await?;
+    Ok(socket)
 }

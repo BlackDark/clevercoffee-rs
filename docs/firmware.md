@@ -71,7 +71,7 @@ The machine is then reachable at `http://<hostname>.local`.
 | hx711, pressure, ble scale | thread | 100 ms / 100 ms / notifications | scale, pressure |
 | display | thread | 100 ms | render, flush when changed |
 | storage | thread | on change (+2 s) | save settings and shot counter; restarts |
-| wifi, net ×2, net state ×2, web ×4 (×2 with a BLE scale, shared by home network and portal), dns, dhcp, mdns, mqtt | thread | | network (ADR 0008) |
+| wifi, net, net state ×2, web ×4 (×2 with a BLE scale, shared by home network and portal), dns, dhcp, mdns, mqtt | thread | | network (ADR 0008) |
 
 GPIO and timing: the TSIC pulses are measured by the RMT peripheral (channel 4, 1 µs, one reception per frame) and decoded in `cc_tsic::decode_pulses`, so interrupt latency cannot disturb the bit timing (ADR 0004); DS18B20 and HX711 bit slots run with interrupts off (≤ 70 µs each).
 
@@ -89,9 +89,9 @@ GPIO and timing: the TSIC pulses are measured by the RMT peripheral (channel 4, 
 
 ## RAM
 
-ESP32: ~320 KB data RAM. Heap: 94 KB reclaimed bootloader RAM, plus 80 KB main RAM without the `ble-scale` feature, or the Bluetooth controller's 64 KB when no Bluetooth scale is configured (ADR 0008). Main stack: 41 KB (`minimal`), 33 KB (`standard`), 35 KB (`full`). The device logs each new low of free heap and of never-used stack; `/api/status` reports `freeHeap`, `minFreeHeap` and `minFreeStack`.
+ESP32: ~320 KB data RAM. Heap: 94 KB reclaimed bootloader RAM, plus 88 KB main RAM without the `ble-scale` feature, or 8 KB with it and the Bluetooth controller's 64 KB when no Bluetooth scale is configured (ADR 0008). The network stack takes 18 KB of the heap for its packet buffers at boot (12 KB with a Bluetooth scale). Main stack: 42 KB (`minimal`), 38 KB (`standard`), 36 KB (`full`). The device logs each new low of free heap and of never-used stack; `/api/status` reports `freeHeap`, `minFreeHeap` and `minFreeStack`.
 
-Measured on the bench (DevKitC v4, 2026-10-25), with MQTT and Home Assistant discovery on (not in `minimal`), two UI tabs open (Home and Configuration) and `just bench` run 3 times. `minFreeHeap` is the allocator's high-water mark, exact:
+Measured on the bench (DevKitC v4, 2026-10-25, before the move to xarxa), with MQTT and Home Assistant discovery on (not in `minimal`), two UI tabs open (Home and Configuration) and `just bench` run 3 times. `minFreeHeap` is the allocator's high-water mark, exact:
 
 | Image | Heap after WiFi start | `minFreeHeap` | `minFreeStack` (of the main stack) |
 | --- | --- | --- | --- |
@@ -99,6 +99,8 @@ Measured on the bench (DevKitC v4, 2026-10-25), with MQTT and Home Assistant dis
 | `standard` | 140 KB | 70 KB | 17.4 of 33 KB |
 | `full`, no Bluetooth scale | 123 KB | 54 KB | 19.6 of 35 KB |
 | `full` with the Bluetooth RAM reserved (as with a scale; 2026-10-23, before ADR 0008, 4 workers) | 44 KB | 7 KB, then a panic | |
+
+After the move to xarxa (`bench` profile, no Bluetooth scale, 2026-12-22, no MQTT broker reachable) against `main` before it, same bench, lowest value of all runs: `minFreeHeap` 38,228 bytes (46,144), `minFreeStack` 19,640 bytes (17,648). Idle after 4 minutes: `freeHeap` 61,200 (66,532), `minFreeHeap` 54,400 (59,632). With an MQTT broker connected for 5 minutes (no Home Assistant discovery, no `just bench` meanwhile): `minFreeHeap` 49,144, `minFreeStack` 21,416.
 
 Soak (`full`, 2026-10-25): 4 h 20 min without a restart, two UI tabs open, MQTT connected throughout, `just bench` every 3 min for the first 30 min (all passed); free heap steady at 68–69 KB, `minFreeHeap` 53.8 KB. The deepest stack use is at boot (settings, flash, WiFi start), not under load. A firmware upload runs at about 40 KB/s (38–45 s for 1.5 MB). HTTP (ADR 0008): the 21 KB parameter list in 0.25 s, eight connections at once in 0.3–0.6 s with two tabs open.
 

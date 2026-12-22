@@ -1,5 +1,41 @@
 # Changelog
 
+## [2.3.2](https://github.com/BlackDark/clevercoffee-rs/compare/v2.3.1...v2.3.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** update all minor updates ([#181](https://github.com/BlackDark/clevercoffee-rs/issues/181)) ([5829c00](https://github.com/BlackDark/clevercoffee-rs/commit/5829c000a0412fccc23c80d7cd5ee7097e03195f))
+* **deps:** update all patch/pin/digest updates ([#180](https://github.com/BlackDark/clevercoffee-rs/issues/180)) ([810b06d](https://github.com/BlackDark/clevercoffee-rs/commit/810b06d2f95ed1614ffc5c41458a088ded33b8b1))
+* **deps:** update rust crate picoserve to v0.21.0 ([#182](https://github.com/BlackDark/clevercoffee-rs/issues/182)) ([9537b88](https://github.com/BlackDark/clevercoffee-rs/commit/9537b88b3f436300103d119cd96daba795c73ba9))
+* **deps:** update rust crate serde to v1.0.230 ([#218](https://github.com/BlackDark/clevercoffee-rs/issues/218)) ([0a02685](https://github.com/BlackDark/clevercoffee-rs/commit/0a02685b971021cdad05b10d5e6870e516ecb621))
+* **deps:** update rust crate tokio to v1.54.2 ([#219](https://github.com/BlackDark/clevercoffee-rs/issues/219)) ([5e92a16](https://github.com/BlackDark/clevercoffee-rs/commit/5e92a1642fd23be4b6da987aac28407aeedfdac2))
+* **firmware:** stop idle network tasks from waking each other ([#251](https://github.com/BlackDark/clevercoffee-rs/issues/251)) ([847dd39](https://github.com/BlackDark/clevercoffee-rs/commit/847dd397dc9e39de1ef1fa1d6137df9fb00c364e))
+* **renovate:** keep 0.x esp-rs minors out of the labeled group ([#205](https://github.com/BlackDark/clevercoffee-rs/issues/205)) ([6a5205e](https://github.com/BlackDark/clevercoffee-rs/commit/6a5205e1f0aabf0251bc9c29a40c374383c8eab8))
+* **ui:** reopen the live stream after a dropout ([#253](https://github.com/BlackDark/clevercoffee-rs/issues/253)) ([f7eebda](https://github.com/BlackDark/clevercoffee-rs/commit/f7eebda5a84ab35b245b3a6560a6bd84ea6a3b89))
+
+
+### Refactoring
+
+* **deps:** update dependencies (non-major) ([#193](https://github.com/BlackDark/clevercoffee-rs/issues/193)) ([3762f05](https://github.com/BlackDark/clevercoffee-rs/commit/3762f05d7e78ce5fd21909703a2bba8b992602a6))
+* **deps:** update dependencies (non-major) ([#203](https://github.com/BlackDark/clevercoffee-rs/issues/203)) ([84814a7](https://github.com/BlackDark/clevercoffee-rs/commit/84814a70bd4ac9bee1045963d7240e077ffad496))
+* **deps:** update dependencies (non-major) ([#214](https://github.com/BlackDark/clevercoffee-rs/issues/214)) ([c67a550](https://github.com/BlackDark/clevercoffee-rs/commit/c67a5502e0d2ec2be94e9ff44393d70d677d84cf))
+* **deps:** update dependencies (non-major) ([#227](https://github.com/BlackDark/clevercoffee-rs/issues/227)) ([c4e9ad8](https://github.com/BlackDark/clevercoffee-rs/commit/c4e9ad86b2813169f0e57ebfae7fef5a3de76f44))
+* **deps:** update dependencies (non-major) ([#244](https://github.com/BlackDark/clevercoffee-rs/issues/244)) ([c019ecf](https://github.com/BlackDark/clevercoffee-rs/commit/c019ecfc89eba3e4f5b47dec7f37552e1796e6e9))
+* **deps:** update dependency @lucide/svelte to v1.93.0 ([#245](https://github.com/BlackDark/clevercoffee-rs/issues/245)) ([868bb2b](https://github.com/BlackDark/clevercoffee-rs/commit/868bb2b2e6293edcac861efa22896d9a5ba42bc8))
+* **deps:** update dependency @lucide/svelte to v1.94.0 ([#249](https://github.com/BlackDark/clevercoffee-rs/issues/249)) ([05779b9](https://github.com/BlackDark/clevercoffee-rs/commit/05779b9daf61a437eab2b61bc06b7517691b1c66))
+* **deps:** update esp-rs stack ([9a74ae9](https://github.com/BlackDark/clevercoffee-rs/commit/9a74ae98cf72a86ce23d11027437efd7e2eae139))
+* **deps:** update esp-rs stack ([8514317](https://github.com/BlackDark/clevercoffee-rs/commit/8514317a5745d986ef656d64129fe9d2188defcb))
+* **deps:** update esp-rs stack ([#220](https://github.com/BlackDark/clevercoffee-rs/issues/220)) ([e00b91c](https://github.com/BlackDark/clevercoffee-rs/commit/e00b91c98b1d4b757d84e60cb24561d1492def9c))
+* **deps:** update rust crate embassy-sync to v0.9.0 ([#233](https://github.com/BlackDark/clevercoffee-rs/issues/233)) ([3907b5e](https://github.com/BlackDark/clevercoffee-rs/commit/3907b5ed12f1446d2b5320b769e33c4b558d4e3d))
+* **firmware:** keep the RMT driver in a StaticCell ([ebc14ee](https://github.com/BlackDark/clevercoffee-rs/commit/ebc14eeba869eb1579a1b4e1c1b4fc2e4649e60d))
+
+
+### Documentation
+
+* record that xtensa-lx-rt is no longer vendored ([d936a99](https://github.com/BlackDark/clevercoffee-rs/commit/d936a993e7c9c14fcc1bdeab1d8cd853218917b2))
+* xtensa-lx-rt is no longer vendored ([76b544f](https://github.com/BlackDark/clevercoffee-rs/commit/76b544fe81ce9984043cedccb8880dec94c5254c))
+
 ## [2.3.1](https://github.com/BlackDark/clevercoffee-rs/compare/v2.3.0...v2.3.1) (2026-11-15)
 
 

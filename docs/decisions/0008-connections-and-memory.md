@@ -70,9 +70,10 @@ embassy-net's `Stack::wait_*` and embassy's `Mutex` keep one waker. A second wai
 
 ## Revision 2026-12-22: xarxa instead of the patched smoltcp
 
-embassy-net moved from smoltcp to xarxa, which has a TCP listener with a queue and times ARP requests per address: the reasons for the vendored smoltcp. embassy-net and edge-nal-embassy on xarxa are merged but unreleased, so `firmware/vendor` holds copies until then. Checked on the host only; the bench run is open (docs/todo.md).
+embassy-net moved from smoltcp to xarxa, which has a TCP listener with a queue and times ARP requests per address: the reasons for the vendored smoltcp. embassy-net and edge-nal-embassy on xarxa are merged but unreleased, so `firmware/vendor` holds copies until then. Bench run of 2026-12-22: docs/firmware.md; what is left: docs/todo.md.
 
-- **Two patches in xarxa 0.15.0.** A second task that waits on an interface made the first one hang (embassy-rs/xarxa#48; the patch is the open embassy-rs/xarxa#49). A queued SYN stayed until a worker took it, even if the client had long given up; it now expires 4 s after the last (re)transmission, doubled per retransmission, as in our smoltcp listener.
+- **Three patches in xarxa 0.15.0.** A second task that waits on an interface made the first one hang (embassy-rs/xarxa#48; the patch is the open embassy-rs/xarxa#49). A queued SYN stayed until a worker took it, even if the client had long given up; it now expires 4 s after the last (re)transmission, doubled per retransmission, as in our smoltcp listener.
+- The third: a DHCP DISCOVER without an answer is repeated after 0.5 s, doubled up to 10 s, in the same transaction; upstream waits 10 s from the start. On the bench 4 of 5 boots got their address 10 s late. smoltcp could send two DISCOVERs when the link came up, xarxa sends one, probably lost by the access point right after the association (not confirmed with a capture).
 - **Waiting tasks** (previous revision): one task per network now watches the xarxa interface, and the workers queue for the listener in `cc_net::Turns`; the vendored embassy-net is unmodified.
 - **One stack, two interfaces.** Sockets are bound to their interface: the portal's DHCP server must never answer on the home network, and the MQTT client must not reach the access point's. The access point has its address only while it is up, so a home network that is also 192.168.4.0/24 works.
 - **RAM**: 12 packet buffers of 1.5 KB on the heap, 8 with a Bluetooth scale. The stack needs 8 KB less static RAM; those joined the heap, so the main stack kept its size.

@@ -4,7 +4,7 @@ Ordered by value. Remove an item when it lands.
 
 ## Needs the bench
 
-- The move to xarxa (ADR 0008, revision 2026-12-22) has not run on a device: `just bench`, two UI tabs, the portal and its fallback, a firmware upload, `mqtt.broker` at an absent on-subnet address, and `minFreeHeap`/`minFreeStack` of `standard` and `full` (with and without a Bluetooth scale). Then set `PACKETS` (`firmware/src/net/mod.rs`) and update the table in docs/firmware.md.
+- xarxa (ADR 0008): ran on 2026-12-22 (`just bench`, OTA, watchdog, portal, absent MQTT broker). Left: the address within 5 s of a boot (early DHCP retry), a connected MQTT broker, the home network off and on with two UI tabs open, and `minFreeHeap`/`minFreeStack` of `standard` and of `full` with a Bluetooth scale (`PACKETS_WITH_BLE` in `firmware/src/net/mod.rs`).
 - Heap and stack with a Bluetooth scale connected (`full`, two home-network workers); the other images are in docs/firmware.md. Then move part of `full`'s main stack (22 KB never used without a scale) to the heap.
 - Control-loop worst case with `system.timing_debug.enabled` during a BLE scale connect (a firmware upload: 50 ms, docs/firmware.md).
 - TSIC on a machine: the bench ran 10 min plus an HTTP burst without a parity or framing error; confirm next to the heater and pump relays, and with a long cable. About one frame in 120 ends in an RMT `ReceiverError` (the log line names it); find the cause.
@@ -13,7 +13,7 @@ Ordered by value. Remove an item when it lands.
 
 ## Found on the bench, not fixed yet
 
-- `firmware/vendor` waits for upstream. Drop `embassy-net` and `edge-nal-embassy` (unmodified copies) when they are released on xarxa, `net/http_socket.rs` when picoserve supports it (sammhicks/picoserve#124), and `xarxa` when it wakes a replaced waiter (embassy-rs/xarxa#48, #49) and expires queued SYNs (not reported yet). embassy-rs takes no AI-written issues, PR texts or comments: write them yourself.
+- `firmware/vendor` waits for upstream. Drop `embassy-net` and `edge-nal-embassy` (unmodified copies) when they are released on xarxa, `net/http_socket.rs` when picoserve supports it (sammhicks/picoserve#124), and `xarxa` when it wakes a replaced waiter (embassy-rs/xarxa#48, #49) expires queued SYNs and retries a DISCOVER early (both not reported yet). embassy-rs takes no AI-written issues, PR texts or comments: write them yourself.
 - xarxa has a DHCP server (`Iface::set_dhcpv4_server`): it could replace `edge-dhcp` and `portal::dhcp_task`.
 - WiFi setup in the web UI: a "Connect to WiFi" card on the portal's home page with a network scan, instead of SSID and password under Configuration → System. Needs a scan endpoint.
 - The MQTT session drops during a firmware upload (flash stalls) and reconnects after it.

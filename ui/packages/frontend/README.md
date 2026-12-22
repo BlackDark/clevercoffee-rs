@@ -37,8 +37,9 @@ firmware asset embedder; the frontend API contract remains unchanged.
 
 TanStack Query owns shared parameter/status requests, command mutations, cache
 invalidation, and OTA status polling. Mutations are never automatically retried.
-SSE uses the browser's reconnect behavior and closes when the dashboard unmounts.
+SSE closes when the page unmounts; `lib/event-stream.ts` reopens refused or silent
+streams, which the browser does not retry.
 Charts retain at most 1,200 aligned samples and update existing uPlot instances.
 Parameter drafts survive internal navigation, are not overwritten by refetches,
 and prompt before a full-page unload. Save requests contain only changed keys
-and reject bodies over the device's 1,024-byte parameter limit before sending.
+and reject bodies over 1,024 bytes before sending (the device accepts 2 KB).

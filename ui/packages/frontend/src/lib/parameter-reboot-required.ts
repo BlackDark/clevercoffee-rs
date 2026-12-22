@@ -2,7 +2,7 @@ import { getParameterLabel } from "./parameter-text";
 
 /**
  * Parameters whose changes only take effect after a device restart.
- * Hand-kept copy of the `reboot = true` rows in `crates/core/src/config.rs`.
+ * Mirrors upstream CleverCoffee ParameterRegistry reboot flags.
  */
 export const REBOOT_REQUIRED_PARAMETERS = new Set<string>([
   "display.template",

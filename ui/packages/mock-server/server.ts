@@ -977,14 +977,17 @@ app.use("/api/*path", (req: Request, res: Response): void => {
   res.status(404).json({ error: "API endpoint not found" });
 });
 
+// Serve static files from UI dist folder if available
 const uiDistPath = path.join(process.cwd(), "../ui/dist");
 if (fs.existsSync(uiDistPath)) {
   app.use(express.static(uiDistPath));
 
+  // SPA fallback for non-API routes
   app.get("/*path", (_req: Request, res: Response): void => {
     res.sendFile(path.join(uiDistPath, "index.html"));
   });
 } else {
+  // Simple message if UI dist not available
   app.get("/*path", (_req: Request, res: Response): void => {
     res.send(`
       <h1>CleverCoffee Mock Server</h1>

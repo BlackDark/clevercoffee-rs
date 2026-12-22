@@ -1031,21 +1031,31 @@ app.use("/api/*path", (req: Request, res: Response): void => {
 });
 
 // Serve static files from UI dist folder if available
-const uiDistPath = path.join(process.cwd(), "../ui/dist");
+const uiDistPath = path.join(import.meta.dirname, "../frontend/dist");
 if (fs.existsSync(uiDistPath)) {
-  app.use(express.static(uiDistPath));
+  // The UI is built with base `/ui/`, as the device serves it, and the build
+  // keeps only the `.gz` of its HTML, JS and CSS.
+  app.use("/ui", (req: Request, res: Response, next): void => {
+    const file = req.path === "/" ? "/index.html" : req.path;
+    if (!fs.existsSync(path.join(uiDistPath, `${file}.gz`))) {
+      next();
+      return;
+    }
+    res.type(path.extname(file)).set("Content-Encoding", "gzip");
+    res.sendFile(`${file}.gz`, { root: uiDistPath });
+  });
+  app.use("/ui", express.static(uiDistPath));
 
-  // SPA fallback for non-API routes
-  app.get("/*path", (_req: Request, res: Response): void => {
-    res.sendFile(path.join(uiDistPath, "index.html"));
+  app.get("/{*path}", (_req: Request, res: Response): void => {
+    res.redirect("/ui/");
   });
 } else {
   // Simple message if UI dist not available
-  app.get("/*path", (_req: Request, res: Response): void => {
+  app.get("/{*path}", (_req: Request, res: Response): void => {
     res.send(`
       <h1>CleverCoffee Mock Server</h1>
       <p>Mock API server is running on port ${PORT}</p>
-      <p>UI not found. Build the UI first with: <code>cd ../ui && npm run build</code></p>
+      <p>UI not found. Build the UI first with: <code>pnpm --filter @clevercoffee/frontend build</code></p>
       <h2>Available API Endpoints:</h2>
       <ul>
         <li>POST /api/steam - Toggle steam mode</li>

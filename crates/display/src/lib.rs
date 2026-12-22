@@ -201,8 +201,6 @@ impl Screens<'_, '_> {
         }
     }
 
-    // --- shared widgets ---------------------------------------------------------
-
     fn statusbar(&self, c: &mut Canvas<'_>) {
         c.hline(0, STATUS_BAR_Y, c.width());
         if self.v.net.offline {
@@ -408,8 +406,6 @@ impl Screens<'_, '_> {
             .then_some(self.cfg().brew_by_weight_target_weight)
     }
 
-    // --- full-screen modes ---------------------------------------------------------
-
     fn timer_fs(&self, c: &mut Canvas<'_>, x: i32, y: i32, ms: f64) {
         let s = fmt(format_args!("{:.1}", ms / 1000.0));
         if self.upright {
@@ -489,8 +485,6 @@ impl Screens<'_, '_> {
         }
     }
 
-    // --- scale calibration ------------------------------------------------------------
-
     fn calibration(&self, c: &mut Canvas<'_>) -> bool {
         let now = self.st().now_ms;
         let recent = |at: u64| now.saturating_sub(at) < 5_000;
@@ -508,8 +502,6 @@ impl Screens<'_, '_> {
         wrapped(c, if self.upright { &PROFONT10 } else { &PROFONT11 }, text);
         true
     }
-
-    // --- system screens -----------------------------------------------------------------
 
     fn system_screen(&self, c: &mut Canvas<'_>, heating_logo: bool) -> bool {
         let st = self.st();
@@ -685,8 +677,6 @@ impl Screens<'_, '_> {
         }
     }
 
-    // --- templates ---------------------------------------------------------------------
-
     fn labels(&self) -> (&'static str, &'static str) {
         (self.t.current_temp, self.t.set_temp)
     }
@@ -814,8 +804,6 @@ impl Screens<'_, '_> {
             c.xbm(54, 1, &bm::BLUETOOTH);
         }
     }
-
-    // --- modern -----------------------------------------------------------------------
 
     fn modern(&self, c: &mut Canvas<'_>) {
         let st = self.st();

@@ -11,7 +11,7 @@ firmware/vendor/*/Cargo.lock
 
 # Local bench WiFi credentials (`just bench-provision`, docs/bench.md). Never commit.
 .env
-# PlatformIO files of the C++ firmware (still on main).
+# PlatformIO files of the C++ firmware.
 .pio/
 # Local reference checkouts and toolchains from the port's research.
 /research/

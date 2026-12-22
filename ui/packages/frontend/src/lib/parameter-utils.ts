@@ -2,18 +2,14 @@ import * as m from "@/paraglide/messages.js";
 import { getParameterLabel } from "./parameter-text";
 import type { Parameter } from "./parameter-types";
 
-/**
- * Checks if a parameter's required parameters are met
- */
 export function areRequiredParametersMet(
   parameter: Parameter,
   allParameters: Parameter[],
 ): boolean {
   if (!parameter.requiredParameters) {
-    return true; // No requirements, always enabled
+    return true;
   }
 
-  // Create a lookup map for parameter values
   const parameterValues = allParameters.reduce(
     (acc, param) => {
       acc[param.name] = param.value;
@@ -22,7 +18,6 @@ export function areRequiredParametersMet(
     {} as Record<string, string | number | boolean>,
   );
 
-  // Check all required parameters
   for (const [paramName, expectedValue] of Object.entries(
     parameter.requiredParameters,
   )) {
@@ -32,7 +27,6 @@ export function areRequiredParametersMet(
     let normalizedActualValue = actualValue;
     let normalizedExpectedValue = expectedValue;
 
-    // Convert numeric boolean values to actual booleans for comparison
     if (typeof expectedValue === "boolean" && typeof actualValue === "number") {
       normalizedActualValue = actualValue === 1;
     } else if (
@@ -43,16 +37,13 @@ export function areRequiredParametersMet(
     }
 
     if (normalizedActualValue !== normalizedExpectedValue) {
-      return false; // Required parameter not met
+      return false;
     }
   }
 
-  return true; // All requirements met
+  return true;
 }
 
-/**
- * Gets a human-readable description of missing required parameters
- */
 export function getMissingRequiredParametersMessage(
   parameter: Parameter,
   allParameters: Parameter[],
@@ -80,7 +71,6 @@ export function getMissingRequiredParametersMessage(
     let normalizedActualValue = actualValue;
     let normalizedExpectedValue = expectedValue;
 
-    // Convert numeric boolean values to actual booleans for comparison
     if (typeof expectedValue === "boolean" && typeof actualValue === "number") {
       normalizedActualValue = actualValue === 1;
     } else if (

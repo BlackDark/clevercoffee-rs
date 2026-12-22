@@ -143,8 +143,8 @@ fn param_value(params: &Value, key: &str) -> Option<Value> {
 
 type Check = (&'static str, fn(&str) -> Result<(), String>);
 
-/// Lowest acceptable heap low-water mark (`minFreeHeap`), bytes. The `full` image on
-/// the bench bottoms out near 16 KB (docs/firmware.md); a failed allocation is a reboot.
+/// Lowest acceptable heap low-water mark (`minFreeHeap`), bytes; measured values are in
+/// docs/firmware.md. A failed allocation is a reboot.
 const HEAP_FLOOR: u64 = 12_000;
 /// Main stack never used since boot (`minFreeStack`): below this the stack guard is
 /// close (a hit is a panic).
@@ -249,7 +249,7 @@ const CHECKS: &[Check] = &[
             }
             got.push_str(&String::from_utf8_lossy(&buf[..n]));
         }
-        // Open UI tabs hold the stream slots (`STA_STREAMS`): the device turns a further
+        // Open UI tabs hold the stream slots (`cc_web::StreamSlots`): the device turns a further
         // stream away rather than block a worker. Close the tabs to test the stream.
         ensure(!got.starts_with("HTTP/1.1 503"), || {
             "all event-stream slots busy (UI tabs open?)".into()
@@ -257,8 +257,8 @@ const CHECKS: &[Check] = &[
         ensure(got.contains("data:"), || "no event within 5 s".into())
     }),
     ("more connections than HTTP workers", |h| {
-        // Without a listen backlog the device used to refuse (RST) a connection while
-        // every worker was busy; now it drops the SYN and the client's retry gets in.
+        // Without the listen backlog (ADR 0008) a connection that arrives while every
+        // worker is busy is refused (RST).
         let workers: Vec<_> = (0..8)
             .map(|_| {
                 let h = h.to_string();

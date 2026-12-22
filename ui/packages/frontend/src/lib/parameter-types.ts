@@ -1,6 +1,3 @@
-// Unified parameter type definitions
-// This file consolidates all parameter-related types and interfaces
-
 export const ParameterTypes = {
   INTEGER: 0,
   UINT8: 1,
@@ -8,7 +5,7 @@ export const ParameterTypes = {
   FLOAT: 3,
   STRING: 4,
   ENUM: 5,
-  BOOL: 6, // New unified config boolean type
+  BOOL: 6,
 } as const;
 
 export type ParameterType =
@@ -19,7 +16,6 @@ export interface ParameterOption {
   label?: string;
 }
 
-// Server parameter type - minimal data from backend
 export interface ServerParameter {
   type: ParameterType;
   name: string;
@@ -28,8 +24,6 @@ export interface ServerParameter {
   max?: number;
   options?: ParameterOption[];
 }
-
-// UI parameter metadata - everything needed for display
 
 export interface ParameterTemplate {
   type: ParameterType;
@@ -47,11 +41,7 @@ export interface Parameter extends ParameterTemplate {
 
 export type UpdateParameter = Pick<Parameter, "name" | "value">;
 
-/**
- * Helper functions for parameter types
- */
 export const isParameterBoolean = (param: Parameter): boolean => {
-  // New unified config uses explicit BOOL type
   if (param.type === ParameterTypes.BOOL) {
     return true;
   }

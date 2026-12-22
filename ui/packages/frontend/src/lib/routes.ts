@@ -3,7 +3,6 @@
  */
 
 export const API_ROUTES = {
-  // Machine Control
   STEAM: "/steam",
   PID: "/pid",
   BACKFLUSH: "/backflush",
@@ -11,32 +10,26 @@ export const API_ROUTES = {
   WAKE: "/wake",
   SLEEP: "/sleep",
 
-  // Configuration
   CONFIG: "/config",
   CONFIG_DOWNLOAD: "/config/download",
   PARAMETERS: "/parameters",
 
-  // Status & Telemetry
   STATUS: "/status",
   HEALTH: "/health",
   TEMPERATURES: "/temperatures",
   HISTORY: "/history",
   LOGS: "/logs",
 
-  // Scale
   SCALE_TARE: "/scale/tare",
   SCALE_CALIBRATION: "/scale/calibration",
 
-  // OTA
   OTA_STATUS: "/ota/status",
   OTA_FIRMWARE: "/ota/firmware",
 
-  // System
   RESTART: "/restart",
   FACTORY_RESET: "/factory-reset",
   WIFI_RESET: "/wifi-reset",
 
-  // Maintenance
   MAINTENANCE_RESET_BACKFLUSH: "/maintenance/reset-backflush-counter",
 } as const;
 

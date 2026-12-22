@@ -1,4 +1,4 @@
-# Xtensa needs the Espressif fork of rustc, installed by `espup` (mise.toml); see AGENTS.md AG-TOOL-2.
-# Renovate cannot bump this one: bump it together with ESP_TOOLCHAIN in the justfile.
+# Xtensa needs the Espressif fork of rustc, installed by `espup` (mise.toml); see docs/decisions/0002-toolchain.md.
+# Renovate cannot bump this one: bump it together with esp_toolchain in the justfile.
 [toolchain]
 channel = "esp"

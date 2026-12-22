@@ -115,17 +115,37 @@ fn ok_json(r: &Response) -> Result<Value, String> {
     r.json()
 }
 
-fn uptime(host: &str) -> Option<u64> {
-    get(host, "/api/status").ok()?.json().ok()?["uptime"].as_u64()
+/// The device's uptime in milliseconds, and when it was read.
+#[derive(Clone, Copy)]
+struct Uptime {
+    ms: u64,
+    read: Instant,
 }
 
-/// Waits until the device answers with an uptime below the one seen before.
-fn wait_for_reboot(host: &str, before: u64, limit: Duration) -> Result<(), String> {
+fn uptime(host: &str) -> Option<Uptime> {
+    let ms = get(host, "/api/status").ok()?.json().ok()?["uptime"].as_u64()?;
+    Some(Uptime {
+        ms,
+        read: Instant::now(),
+    })
+}
+
+/// Whether the device restarted between two readings `elapsed` apart: it is up for less
+/// than a device that kept running would be. Comparing the uptimes alone misses a restart
+/// when the first reading was shortly after a boot.
+fn rebooted(before_ms: u64, now_ms: u64, elapsed: Duration) -> bool {
+    // For network delay between the readings.
+    const MARGIN_MS: u64 = 1000;
+    now_ms + MARGIN_MS < before_ms + elapsed.as_millis() as u64
+}
+
+fn wait_for_reboot(host: &str, before: Uptime, limit: Duration) -> Result<(), String> {
     let start = Instant::now();
     while start.elapsed() < limit {
         thread::sleep(Duration::from_secs(2));
-        if let Some(u) = uptime(host)
-            && u < before
+        let asked = before.read.elapsed();
+        if let Some(now) = uptime(host)
+            && rebooted(before.ms, now.ms, asked)
         {
             return Ok(());
         }
@@ -339,5 +359,22 @@ fn main() -> ExitCode {
             eprintln!("{e}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reboot_shows_in_the_uptime() {
+        let s = Duration::from_secs;
+        assert!(rebooted(300_000, 13_000, s(50)));
+        assert!(
+            rebooted(15_000, 16_000, s(50)),
+            "first reading shortly after a boot"
+        );
+        assert!(!rebooted(15_000, 65_000, s(50)), "kept running");
+        assert!(!rebooted(15_000, 64_500, s(50)), "kept running, slow answer");
     }
 }

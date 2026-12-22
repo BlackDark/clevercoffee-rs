@@ -5,8 +5,7 @@ use cc_core::history::History;
 use cc_core::{Command, Config, Event, Reply, Status};
 use cc_web::{Asset, Backend, OtaError, OtaStatus};
 use embassy_futures::select::{Either, select};
-use embassy_net::Stack;
-use embassy_net::tcp::{AcceptError, TcpListener, TcpSocket};
+use embassy_net::tcp::{AcceptError, TcpSocket};
 use embassy_time::{Duration, Timer};
 
 use crate::shared::{self, RestartKind};
@@ -218,24 +217,14 @@ pub fn pool(ble_scale: bool) -> Pool {
 const RX_BUF: usize = 2048;
 const HTTP_BUF: usize = 2048;
 
-/// The network to serve next and its port-80 listener: the home network if its link is
-/// up, else the access point, else whichever comes up first.
-async fn pick(stacks: &'static super::Stacks) -> (Stack<'static>, &'static TcpListener<'static>) {
-    loop {
-        if stacks.sta.is_link_up() {
-            return (stacks.sta, &stacks.sta_http);
-        }
-        if stacks.ap.is_link_up() {
-            return (stacks.ap, &stacks.ap_http);
-        }
-        let _ = select(stacks.sta.wait_link_up(), stacks.ap.wait_link_up()).await;
-    }
-}
-
-#[embassy_executor::task(pool_size = 4)]
+/// Serves the home network if its link is up, else the access point, else whichever
+/// comes up first; again after every connection.
+#[embassy_executor::task(pool_size = WORKERS)]
 pub async fn task(id: usize, stacks: &'static super::Stacks, pool: &'static Pool) -> ! {
+    let mut sta = stacks.sta.waiter();
+    let mut ap = stacks.ap.waiter();
     // Buffers only once a network is up.
-    let _ = pick(stacks).await;
+    select(sta.link_up(), ap.link_up()).await;
     let app = cc_web::Api::new(&DEVICE, pool.streams).router();
     // Socket and request buffers on the heap (reclaimed RAM), not in the static task
     // pool: main RAM is short once Bluetooth reserves its 64 KB.
@@ -243,14 +232,21 @@ pub async fn task(id: usize, stacks: &'static super::Stacks, pool: &'static Pool
     let mut tx = alloc::vec![0; pool.tx_buf];
     let mut http = alloc::vec![0; HTTP_BUF];
     loop {
-        let (stack, listener) = pick(stacks).await;
-        let mut socket = TcpSocket::new(stack, &mut rx, &mut tx);
+        let (net, link) = if sta.is_link_up() {
+            (&stacks.sta, &mut sta)
+        } else if ap.is_link_up() {
+            (&stacks.ap, &mut ap)
+        } else {
+            select(sta.link_up(), ap.link_up()).await;
+            continue;
+        };
+        let mut socket = TcpSocket::new(net.stack, &mut rx, &mut tx);
         // A client that vanishes mid-handshake would hold the worker in SYN-RECEIVED; the
         // SYN-ACK is retransmitted after 1 s, so 3 s covers a lost one.
         socket.set_timeout(Some(Duration::from_secs(3)));
         // Waiting on a network that goes away (the home network drops, the fallback
         // opens the access point) would hold this worker forever.
-        match select(listener.accept(&mut socket), stack.wait_link_down()).await {
+        match select(net.http.accept(&mut socket), link.link_down()).await {
             Either::First(Ok(())) => {}
             // The client gave up during the handshake.
             Either::First(Err(AcceptError::ConnectionReset)) => continue,

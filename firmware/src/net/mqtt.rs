@@ -26,6 +26,7 @@ use rust_mqtt::client::options::{
 use rust_mqtt::config::KeepAlive;
 use rust_mqtt::types::{MqttBinary, MqttString, QoS, TopicFilter, TopicName};
 
+use super::Net;
 use crate::{metrics, shared};
 
 type Mqtt<'a> = Client<'a, 'a, TcpSocket<'a>, AllocBuffer, 1, 1, 1, 0, 0, 0, 0>;
@@ -50,11 +51,13 @@ async fn resolve(stack: Stack<'static>, host: &str) -> Option<IpAddr> {
 }
 
 #[embassy_executor::task]
-pub async fn task(stack: Stack<'static>) -> ! {
+pub async fn task(sta: &'static Net) -> ! {
+    let stack = sta.stack;
+    let mut net = sta.waiter();
     let mut rx = alloc::vec![0u8; 1024];
     let mut tx = alloc::vec![0u8; 2048];
     loop {
-        stack.wait_config_up().await;
+        net.ip().await;
         let cfg = shared::with(|s| s.cfg.clone());
         let Some(ip) = resolve(stack, &cfg.mqtt_broker).await else {
             warn!("mqtt: cannot resolve {}", cfg.mqtt_broker);

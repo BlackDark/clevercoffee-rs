@@ -12,6 +12,7 @@ use core::future::{Future, poll_fn};
 use core::mem;
 use core::task::{Context, Poll};
 
+use embassy_sync::semaphore::Semaphore as _;
 use embassy_time::Duration;
 use smoltcp::iface::{Interface, SocketHandle};
 use smoltcp::socket::tcp;
@@ -471,6 +472,9 @@ impl<'a> Drop for TcpSocket<'a> {
     }
 }
 
+/// `accept` calls that can wait for their turn at a [`TcpListener`].
+const MAX_WAITING_ACCEPTS: usize = 8;
+
 /// A listen backlog for [`TcpSocket`]s (CleverCoffee patch, ADR 0008).
 ///
 /// It queues connection requests on its endpoint; [`Self::accept`] hands the oldest to
@@ -480,8 +484,12 @@ impl<'a> Drop for TcpSocket<'a> {
 pub struct TcpListener<'a> {
     stack: Stack<'a>,
     handle: SocketHandle,
-    /// smoltcp's listener wakes one waiter: `accept` calls take turns.
-    turn: embassy_sync::mutex::Mutex<embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex, ()>,
+    /// smoltcp's listener wakes one waiter: `accept` calls take turns. Not a `Mutex`: it
+    /// keeps one waker, so several waiting tasks would wake each other forever.
+    turn: embassy_sync::semaphore::FairSemaphore<
+        embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex,
+        MAX_WAITING_ACCEPTS,
+    >,
 }
 
 impl<'a> TcpListener<'a> {
@@ -505,16 +513,17 @@ impl<'a> TcpListener<'a> {
         Ok(Self {
             stack,
             handle,
-            turn: embassy_sync::mutex::Mutex::new(()),
+            turn: embassy_sync::semaphore::FairSemaphore::new(1),
         })
     }
 
     /// Waits for a request and accepts it on `socket`, which must be closed. Returns once
     /// the connection is established, like [`TcpSocket::accept`]; a handshake that ends
-    /// in a timeout (see [`TcpSocket::set_timeout`]) is `ConnectionReset`.
+    /// in a timeout (see [`TcpSocket::set_timeout`]) is `ConnectionReset`. `InvalidState`
+    /// if [`MAX_WAITING_ACCEPTS`] calls wait already.
     pub async fn accept(&self, socket: &mut TcpSocket<'_>) -> Result<(), AcceptError> {
         let request = {
-            let _turn = self.turn.lock().await;
+            let _turn = self.turn.acquire(1).await.map_err(|_| AcceptError::InvalidState)?;
             poll_fn(|cx| {
                 self.stack.with_mut(|i| {
                     let listener = i.sockets.get_mut::<tcp::Listener>(self.handle);

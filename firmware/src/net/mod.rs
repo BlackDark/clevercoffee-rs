@@ -13,7 +13,9 @@ pub mod mqtt;
 
 pub mod mdns;
 
+use core::future::Future;
 use core::net::Ipv4Addr;
+use core::task::Poll;
 
 use embassy_futures::select::{Either, select};
 use embassy_net::tcp::{PendingConnection, TcpListener};
@@ -36,12 +38,35 @@ pub const AP_FALLBACK_AFTER: Duration = Duration::from_secs(120);
 /// normal 5 s the portal barely answered (macOS showed a blank portal window).
 pub const STATION_RETRY_WITH_AP: Duration = Duration::from_secs(60);
 
+/// Tasks that wait for the state of one network: HTTP workers, mDNS, MQTT, WiFi.
+const WAITERS: usize = web::WORKERS + 3;
+
+/// One network: its IP stack, its state and its web server port.
+pub struct Net {
+    pub stack: Stack<'static>,
+    state: cc_net::Network<WAITERS>,
+    /// Port 80: connection requests wait here for an HTTP worker.
+    pub http: TcpListener<'static>,
+}
+
+impl Net {
+    fn new(stack: Stack<'static>, backlog: &'static mut [Option<PendingConnection>]) -> Self {
+        Self {
+            stack,
+            state: cc_net::Network::new(),
+            http: TcpListener::new(stack, backlog, 80).expect("port 80 is valid"),
+        }
+    }
+
+    /// This task's view of the network state, instead of `Stack::wait_*` ([`state_task`]).
+    pub fn waiter(&self) -> cc_net::Waiter<'_, WAITERS> {
+        self.state.waiter().expect("WAITERS counts every waiting task")
+    }
+}
+
 pub struct Stacks {
-    pub sta: Stack<'static>,
-    pub ap: Stack<'static>,
-    /// Port 80 on each network: connection requests wait here for an HTTP worker.
-    pub sta_http: TcpListener<'static>,
-    pub ap_http: TcpListener<'static>,
+    pub sta: Net,
+    pub ap: Net,
 }
 
 /// Connection requests a network holds for the HTTP workers. A page load opens about
@@ -127,10 +152,8 @@ pub fn stacks(
     let sta_backlog = mk_static!([Option<PendingConnection>; HTTP_BACKLOG], [None; HTTP_BACKLOG]);
     let ap_backlog = mk_static!([Option<PendingConnection>; HTTP_BACKLOG], [None; HTTP_BACKLOG]);
     let stacks = Stacks {
-        sta,
-        ap,
-        sta_http: TcpListener::new(sta, sta_backlog, 80).expect("port 80 is valid"),
-        ap_http: TcpListener::new(ap, ap_backlog, 80).expect("port 80 is valid"),
+        sta: Net::new(sta, sta_backlog),
+        ap: Net::new(ap, ap_backlog),
     };
     (mk_static!(Stacks, stacks), sta_runner, ap_runner)
 }
@@ -140,14 +163,50 @@ pub async fn net_task(mut runner: Runner<'static, Interface>) -> ! {
     runner.run().await
 }
 
+/// Publishes the state of a network. The only task that waits on the stack itself: it
+/// keeps one waker, and several tasks would wake each other forever (`cc_net`).
+#[embassy_executor::task(pool_size = 2)]
+pub async fn state_task(net: &'static Net) -> ! {
+    let stack = net.stack;
+    let read = || {
+        let link_up = stack.is_link_up();
+        let config = if link_up { stack.config_v4() } else { None };
+        cc_net::State {
+            link_up,
+            ip: config.map(|c| c.address.address()),
+        }
+    };
+    loop {
+        let state = read();
+        net.state.publish(state);
+        let mut link = core::pin::pin!(async {
+            if state.link_up {
+                stack.wait_link_down().await;
+            } else {
+                stack.wait_link_up().await;
+            }
+        });
+        // The stack wakes this task for the link and for its address.
+        core::future::poll_fn(|cx| {
+            if link.as_mut().poll(cx).is_ready() || read() != state {
+                Poll::Ready(())
+            } else {
+                Poll::Pending
+            }
+        })
+        .await;
+    }
+}
+
 /// Keeps the station connected; opens the access point when needed.
 #[embassy_executor::task]
 pub async fn wifi_task(
     mut controller: WifiController<'static>,
     w: WifiSettings,
     ap_name: String<32>,
-    sta: Stack<'static>,
+    sta: &'static Net,
 ) {
+    let mut net = sta.waiter();
     if w.ssid.is_empty() || w.offline {
         info!("wifi: no network configured, access point {ap_name} open");
         shared::with(|s| s.net.ap_active = true);
@@ -161,14 +220,12 @@ pub async fn wifi_task(
         match controller.connect_async().await {
             Ok(_) => {
                 info!("wifi: connected to {}", w.ssid);
-                sta.wait_config_up().await;
-                if let Some(c) = sta.config_v4() {
-                    info!("wifi: address {}", c.address.address());
-                    shared::with(|s| {
-                        s.net.wifi_connected = true;
-                        s.net.ip = c.address.address().octets();
-                    });
-                }
+                let ip = net.ip().await;
+                info!("wifi: address {ip}");
+                shared::with(|s| {
+                    s.net.wifi_connected = true;
+                    s.net.ip = ip.octets();
+                });
                 if ap_open {
                     restart_when_idle().await;
                 }

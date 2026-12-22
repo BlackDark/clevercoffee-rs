@@ -320,19 +320,21 @@ async fn main(spawner: Spawner) -> ! {
         Ok(controller) => {
             spawner.spawn(net::net_task(sta_runner).unwrap());
             spawner.spawn(net::net_task(ap_runner).unwrap());
+            spawner.spawn(net::state_task(&stacks.sta).unwrap());
+            spawner.spawn(net::state_task(&stacks.ap).unwrap());
             static POOL: StaticCell<net::web::Pool> = StaticCell::new();
             let pool: &'static _ = POOL.init(net::web::pool(ble_scale));
             for id in 0..pool.workers {
                 spawner.spawn(net::web::task(id, stacks, pool).unwrap());
             }
-            spawner.spawn(net::portal::dns_task(stacks.ap).unwrap());
-            spawner.spawn(net::portal::dhcp_task(stacks.ap).unwrap());
-            spawner.spawn(net::mdns::task(stacks.sta, wifi.hostname.clone()).unwrap());
+            spawner.spawn(net::portal::dns_task(stacks.ap.stack).unwrap());
+            spawner.spawn(net::portal::dhcp_task(stacks.ap.stack).unwrap());
+            spawner.spawn(net::mdns::task(&stacks.sta, wifi.hostname.clone()).unwrap());
             #[cfg(feature = "mqtt")]
             if mqtt_enabled {
-                spawner.spawn(net::mqtt::task(stacks.sta).unwrap());
+                spawner.spawn(net::mqtt::task(&stacks.sta).unwrap());
             }
-            spawner.spawn(net::wifi_task(controller, wifi, ap_name, stacks.sta).unwrap());
+            spawner.spawn(net::wifi_task(controller, wifi, ap_name, &stacks.sta).unwrap());
         }
         Err(e) => warn!("wifi: {e:?}"),
     }

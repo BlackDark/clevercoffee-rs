@@ -26,9 +26,11 @@ cc-hx711 = { path = "crates/hx711" }
 cc-abp2 = { path = "crates/abp2" }
 cc-oled = { path = "crates/oled" }
 cc-blescale = { path = "crates/blescale" }
+cc-net = { path = "crates/net" }
 
 heapless = "=0.9.4"
 libm = "=0.2.16"
+embassy-sync = "=0.8.0"
 embedded-hal = "=1.0.0"
 embedded-graphics = "=0.8.2"
 u8g2-fonts = "=0.9.1"

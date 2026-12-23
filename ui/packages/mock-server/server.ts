@@ -30,15 +30,12 @@ const OTA_CONFIG = {
   MAX_FILESYSTEM_SIZE: 5 * 1024 * 1024, // 5MB
 };
 
-// Middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Configure multer for file uploads
 const upload = multer({ dest: "uploads/" });
 
-// Type definitions
 type ParameterValue = string | number | boolean;
 
 interface Parameter {
@@ -106,13 +103,10 @@ interface ConfigFile {
   };
 }
 
-// Request type extensions
-
 interface ParametersQuery {
   filter?: "hardware" | "behavior" | "other";
 }
 
-// Mock data store
 const mockState: MockState = {
   steamMode: false,
   pidEnabled: true,
@@ -132,7 +126,6 @@ const mockState: MockState = {
   },
 };
 
-// Generate some mock history data
 const generateHistoryData = (): HistoryData => {
   const length = 100;
   const currentTemps: number[] = [];
@@ -162,22 +155,18 @@ function isMaintenanceReminderEnabled(
   return value === true || value === 1;
 }
 
-// Helper function to simulate authentication
 const simulateAuth = (
   _req: Request,
   _res: Response,
   next: NextFunction,
 ): void => {
-  // For demo purposes, we'll always pass authentication
-  // In a real scenario, you might want to add some basic auth simulation
+  // The mock has no auth.
   next();
 };
 
-// Machine control endpoints
 app.post("/api/steam", simulateAuth, (_req: Request, res: Response): void => {
   mockState.steamMode = !mockState.steamMode;
 
-  // Update parameter state
   const steamParam = mockState.parameters.find((p) => p.name === "STEAM_MODE");
   if (steamParam) {
     steamParam.value = mockState.steamMode ? 1 : 0;
@@ -190,7 +179,6 @@ app.post("/api/steam", simulateAuth, (_req: Request, res: Response): void => {
 app.post("/api/pid", simulateAuth, (_req: Request, res: Response): void => {
   mockState.pidEnabled = !mockState.pidEnabled;
 
-  // Update parameter state
   const pidParam = mockState.parameters.find((p) => p.name === "pid.enabled");
   if (pidParam) {
     pidParam.value = mockState.pidEnabled ? 1 : 0;
@@ -330,7 +318,6 @@ app.post(
   },
 );
 
-// Scale endpoints
 app.post(
   "/api/scale/tare",
   simulateAuth,
@@ -356,7 +343,6 @@ app.post(
   },
 );
 
-// Data endpoints
 app.get(
   "/api/parameters",
   simulateAuth,
@@ -420,11 +406,9 @@ app.post(
   (req: Request, res: Response): void => {
     console.log("Parameters update:", req.body);
 
-    // Simulate parameter updates
     let hasErrors = false;
     const updates: Array<{ name: string; value: ParameterValue }> = [];
 
-    // Parse form data
     Object.keys(req.body).forEach((key) => {
       const param = mockState.parameters.find((p) => p.name === key);
       if (param && (param.show == null || param.show)) {
@@ -475,7 +459,6 @@ app.get(
   "/api/temperatures",
   simulateAuth,
   (_req: Request, res: Response): void => {
-    // Alias for /api/temperature for backward compatibility
     const variation = (Math.random() - 0.5) * 0.5;
     mockState.currentTemp = Math.round((93.5 + variation) * 100) / 100;
     mockState.heaterPower = Math.round((75 + Math.random() * 25) * 100) / 100;
@@ -499,7 +482,6 @@ app.get(
   },
 );
 
-// System endpoints
 app.post(
   "/api/wifi-reset",
   simulateAuth,
@@ -598,26 +580,22 @@ app.post(
   (_req: Request, res: Response): void => {
     console.log("Factory reset requested");
 
-    // Reset mock state to defaults
     mockState.steamMode = false;
     mockState.pidEnabled = true;
     mockState.backflushOn = false;
     mockState.scaleTareOn = false;
     mockState.scaleCalibrationOn = false;
 
-    // Reset parameters to default values
     mockState.parameters.forEach((param) => {
       if (param.name === "pid.enabled") param.value = 1;
       else if (param.name === "STEAM_MODE") param.value = 0;
       else if (param.name === "BACKFLUSH_ON") param.value = 0;
-      // Add more defaults as needed
     });
 
     res.json({ success: true, message: "Factory reset. Restarting..." });
   },
 );
 
-// OTA Update State
 interface OTAState {
   status:
     | "idle"
@@ -645,7 +623,6 @@ const otaState: OTAState = {
   filesystemPartition: "spiffs",
 };
 
-// Helper function to simulate OTA progress
 const simulateOTAProgress = (
   type: "firmware" | "filesystem" | "url",
   totalSize: number = 0,
@@ -672,19 +649,16 @@ const simulateOTAProgress = (
       currentProgress += progressStep;
 
       if (currentProgress >= 90) {
-        // Switch to processing phase
         otaState.status = "processing";
         otaState.progress = 95;
         otaState.uploadedSize = totalSize;
 
         setTimeout(() => {
-          // Complete the update
           otaState.status = "complete";
           otaState.progress = 100;
           console.log(`✅ ${type} OTA update completed successfully`);
 
           setTimeout(() => {
-            // Reset after 3 seconds (simulating device restart)
             otaState.status = "idle";
             otaState.type = "";
             otaState.progress = 0;
@@ -705,7 +679,6 @@ const simulateOTAProgress = (
       }
     }, OTA_CONFIG.UPDATE_INTERVAL);
 
-    // Simulate random failure
     if (Math.random() < OTA_CONFIG.FAILURE_RATE) {
       setTimeout(
         () => {
@@ -716,7 +689,6 @@ const simulateOTAProgress = (
           console.log(`❌ ${type} OTA update failed (simulated)`);
 
           setTimeout(() => {
-            // Reset error state after configured delay
             otaState.status = "idle";
             otaState.type = "";
             otaState.progress = 0;
@@ -733,7 +705,6 @@ const simulateOTAProgress = (
   });
 };
 
-// OTA Endpoints
 app.post(
   "/api/ota/firmware",
   upload.single("firmware"),
@@ -741,7 +712,6 @@ app.post(
   (req: Request, res: Response): void => {
     console.log("🔧 Firmware OTA update requested");
 
-    // Check if update is already in progress
     if (otaState.updateInProgress) {
       console.log("❌ OTA update already in progress");
       res.status(409).json({
@@ -760,7 +730,6 @@ app.post(
       return;
     }
 
-    // Validate file extension
     if (!req.file.originalname.toLowerCase().endsWith(".bin")) {
       res.status(400).json({
         success: false,
@@ -769,7 +738,6 @@ app.post(
       return;
     }
 
-    // Validate file size
     const fileSize = req.file.size;
     if (fileSize > OTA_CONFIG.MAX_FIRMWARE_SIZE) {
       res.status(400).json({
@@ -784,16 +752,12 @@ app.post(
       `📁 Firmware file: ${req.file.originalname} (${fileSize} bytes)`,
     );
 
-    // Start the simulation
     simulateOTAProgress("firmware", fileSize)
-      .then(() => {
-        // This won't be reached due to the async nature, but kept for completeness
-      })
+      .then(() => {})
       .catch((error) => {
         console.error("Firmware update simulation failed:", error);
       });
 
-    // Clean up uploaded file
     fs.unlinkSync(req.file.path);
 
     res.json({
@@ -810,7 +774,6 @@ app.post(
   (req: Request, res: Response): void => {
     console.log("🗂️ Filesystem OTA update requested");
 
-    // Check if update is already in progress
     if (otaState.updateInProgress) {
       console.log("❌ OTA update already in progress");
       res.status(409).json({
@@ -829,7 +792,6 @@ app.post(
       return;
     }
 
-    // Validate file extension
     const validExtensions = [".bin", ".img"];
     const isValidFile = validExtensions.some((ext) =>
       req.file?.originalname.toLowerCase().endsWith(ext),
@@ -843,7 +805,6 @@ app.post(
       return;
     }
 
-    // Validate file size
     const fileSize = req.file.size;
     if (fileSize > OTA_CONFIG.MAX_FILESYSTEM_SIZE) {
       res.status(400).json({
@@ -858,16 +819,12 @@ app.post(
       `📁 Filesystem file: ${req.file.originalname} (${fileSize} bytes)`,
     );
 
-    // Start the simulation
     simulateOTAProgress("filesystem", fileSize)
-      .then(() => {
-        // This won't be reached due to the async nature, but kept for completeness
-      })
+      .then(() => {})
       .catch((error) => {
         console.error("Filesystem update simulation failed:", error);
       });
 
-    // Clean up uploaded file
     fs.unlinkSync(req.file.path);
 
     res.json({
@@ -880,7 +837,6 @@ app.post(
 app.post("/api/ota/url", simulateAuth, (req: Request, res: Response): void => {
   console.log("🌐 URL OTA update requested");
 
-  // Check if update is already in progress
   if (otaState.updateInProgress) {
     console.log("❌ OTA update already in progress");
     res.status(409).json({
@@ -911,18 +867,14 @@ app.post("/api/ota/url", simulateAuth, (req: Request, res: Response): void => {
 
   console.log(`🔗 ${updateType} URL: ${url}`);
 
-  // Simulate a firmware size based on URL
   const simulatedSize =
     updateType === "filesystem"
       ? Math.floor(Math.random() * 500000) + 300000 // 300KB - 800KB
       : Math.floor(Math.random() * 1000000) + 500000; // 500KB - 1.5MB
 
-  // Start the simulation
   otaState.type = updateType;
   simulateOTAProgress("url", simulatedSize)
-    .then(() => {
-      // This won't be reached due to the async nature, but kept for completeness
-    })
+    .then(() => {})
     .catch((error) => {
       console.error("URL update simulation failed:", error);
     });
@@ -951,12 +903,10 @@ app.get(
   },
 );
 
-// Data endpoints
 app.get("/api/health", simulateAuth, (_req: Request, res: Response): void => {
   res.json({});
 });
 
-// SSE endpoint for temperature and heater power
 function mockMetrics() {
   return {
     firmwareVersion: "2.2.0",
@@ -990,7 +940,6 @@ app.get("/events", (req: Request, res: Response) => {
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
 
-  // Send initial hello event
   res.write(`event: ping\ndata: hello\n\n`);
 
   // Temperatures every 2 seconds, not for `?metrics=1` (the device sends metrics only).
@@ -1010,7 +959,6 @@ app.get("/events", (req: Request, res: Response) => {
         res.write(`event: new_temps\ndata: ${JSON.stringify(tempData)}\n\n`);
       }, 2000);
 
-  // Metrics once a second, only for `?metrics=1`.
   const metricsInterval = metricsOnly
     ? setInterval(() => {
         res.write(`event: metrics\ndata: ${JSON.stringify(mockMetrics())}\n\n`);
@@ -1024,7 +972,6 @@ app.get("/events", (req: Request, res: Response) => {
   });
 });
 
-// 404 handler for API routes
 app.use("/api/*path", (req: Request, res: Response): void => {
   console.log(`404 - API endpoint not found: ${req.method} ${req.path}`);
   res.status(404).json({ error: "API endpoint not found" });
@@ -1071,7 +1018,6 @@ if (fs.existsSync(uiDistPath)) {
   });
 }
 
-// Start server
 app.listen(PORT, (): void => {
   console.log(
     `🚀 CleverCoffee Mock Server running on http://localhost:${PORT}`,
@@ -1082,13 +1028,11 @@ app.listen(PORT, (): void => {
     `💡 Use this server for frontend development when ESP32 hardware is not available`,
   );
 
-  // Create uploads directory if it doesn't exist
   if (!fs.existsSync("uploads")) {
     fs.mkdirSync("uploads");
   }
 });
 
-// Graceful shutdown
 process.on("SIGINT", (): void => {
   console.log("\n👋 Shutting down mock server...");
   process.exit(0);

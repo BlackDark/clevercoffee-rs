@@ -5,7 +5,6 @@ import type {
 } from "./parameter-types";
 import { ParameterTypes } from "./parameter-types";
 
-// Core parameter metadata - everything needed for UI display and validation
 export const defaultParametersList: Array<ParameterTemplate> = [
   {
     name: "pid.enabled",
@@ -64,7 +63,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     defaultValue: 150,
   },
 
-  // Temperature Control
   {
     name: "TEMP",
     type: ParameterTypes.DOUBLE,
@@ -94,7 +92,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     defaultValue: 135,
   },
 
-  // Brew PID Parameters
   {
     name: "pid.bd.enabled",
     type: ParameterTypes.BOOL,
@@ -136,7 +133,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     requiredParameters: { "pid.bd.enabled": true },
   },
 
-  // Brew Control
   {
     name: "brew.mode",
     type: ParameterTypes.ENUM,
@@ -211,7 +207,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     requiredParameters: { "brew.pre_infusion.enabled": true },
   },
 
-  // Maintenance Parameters
   {
     name: "backflush.cycles",
     type: ParameterTypes.UINT8,
@@ -249,7 +244,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     requiredParameters: { "maintenance.backflush_reminder.enabled": true },
   },
 
-  // Standby Parameters
   {
     name: "standby.enabled",
     type: ParameterTypes.BOOL,
@@ -266,7 +260,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     requiredParameters: { "standby.enabled": true },
   },
 
-  // Scale Parameters
   {
     name: "hardware.sensors.scale.enabled",
     type: ParameterTypes.BOOL,
@@ -316,7 +309,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     requiredParameters: { "hardware.sensors.scale.enabled": true },
   },
 
-  // MQTT Parameters
   {
     name: "mqtt.enabled",
     type: ParameterTypes.BOOL,
@@ -381,7 +373,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     requiredParameters: { "mqtt.hassio.enabled": true },
   },
 
-  // System Parameters
   {
     name: "system.hostname",
     type: ParameterTypes.STRING,
@@ -473,7 +464,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     requiredParameters: { "system.log_level": 1 },
   },
 
-  // Hardware - OLED Parameters
   {
     name: "hardware.oled.enabled",
     type: ParameterTypes.BOOL,
@@ -506,7 +496,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     requiredParameters: { "hardware.oled.enabled": true },
   },
 
-  // Hardware - Relay Parameters
   {
     name: "hardware.relays.heater.trigger_type",
     type: ParameterTypes.ENUM,
@@ -532,7 +521,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     options: [{ value: 0 }, { value: 1 }],
   },
 
-  // Hardware - Switch Parameters
   {
     name: "hardware.switches.brew.enabled",
     type: ParameterTypes.BOOL,
@@ -634,7 +622,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     requiredParameters: { "hardware.switches.hot_water.enabled": true },
   },
 
-  // Hardware - LED Parameters
   {
     name: "hardware.leds.status.enabled",
     type: ParameterTypes.BOOL,
@@ -681,7 +668,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     requiredParameters: { "hardware.leds.steam.enabled": true },
   },
 
-  // Hardware - Sensor Parameters
   {
     name: "hardware.sensors.temperature.type",
     type: ParameterTypes.ENUM,
@@ -725,7 +711,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     requiredParameters: { "hardware.sensors.watertank.enabled": true },
   },
 
-  // Display Parameters
   {
     name: "display.template",
     type: ParameterTypes.ENUM,
@@ -811,7 +796,6 @@ export const defaultParametersList: Array<ParameterTemplate> = [
     defaultValue: 1,
   },
 
-  // System Parameters
   {
     name: "VERSION",
     type: ParameterTypes.STRING,
@@ -853,16 +837,10 @@ const mappedParameters = new Map<string, Parameter>(
   defaultParametersList.map((p) => [p.name, { ...p, value: p.defaultValue }]),
 );
 
-/**
- * Get parameter metadata by name
- */
 export function getParameterMetadata(name: string): Parameter | undefined {
   return mappedParameters.get(name);
 }
 
-/**
- * Check if a parameter exists in metadata
- */
 export function hasParameter(name: string): boolean {
   return mappedParameters.has(name);
 }
@@ -878,16 +856,10 @@ export const mapServerParameterToParameter = (
   };
 };
 
-/**
- * Get all parameter names that have metadata
- */
 export function getAllParameterNames(): string[] {
   return Array.from(mappedParameters.keys());
 }
 
-/**
- * Create a parameter with default values from metadata
- */
 export function createParameterWithDefaults(
   name: string,
 ): Parameter | undefined {
@@ -919,7 +891,6 @@ export function ensureCompleteParameters(
   const serverParamMap = new Map(serverParameters.map((p) => [p.name, p]));
   const result: Parameter[] = [];
 
-  // Add all server parameters first
   for (const serverParam of serverParameters) {
     const mappedServerParam = mapServerParameterToParameter(serverParam);
 
@@ -929,7 +900,6 @@ export function ensureCompleteParameters(
     });
   }
 
-  // Add missing parameters with defaults
   for (const [name] of mappedParameters) {
     if (!serverParamMap.has(name)) {
       const defaultParam = createParameterWithDefaults(name);

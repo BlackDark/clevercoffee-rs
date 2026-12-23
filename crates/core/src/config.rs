@@ -354,7 +354,6 @@ fn set_text<const N: usize>(slot: &mut String<N>, v: Value<'_>) -> Result<(), Se
 }
 
 define_params! {
-    // === PID ===
     pid_enabled: bool = false, "pid.enabled";
     pid_use_ponm: bool = false, "pid.use_ponm";
     pid_ema_factor: double(0.0, 1.0) = 0.6, "pid.ema_factor";
@@ -364,21 +363,18 @@ define_params! {
     pid_regular_i_max: double(0.0, 100.0) = 55.0, "pid.regular.i_max";
     pid_steam_kp: double(0.0, 500.0) = 150.0, "pid.steam.kp";
 
-    // === Brew temperature and safety ===
     brew_setpoint: double(20.0, 110.0) = 95.0, "brew.setpoint";
     brew_temp_offset: double(0.0, 20.0) = 0.0, "brew.temp_offset";
     steam_setpoint: double(100.0, 140.0) = 120.0, "steam.setpoint";
     safety_emergency_temp: double(120.0, 180.0) = 150.0, "safety.emergency_temp";
     safety_emergency_hysteresis: double(1.0, 15.0) = 5.0, "safety.emergency_hysteresis";
 
-    // === Brew detection PID ===
     pid_bd_enabled: bool = false, "pid.bd.enabled";
     brew_pid_delay: double(0.0, 60.0) = 10.0, "brew.pid_delay";
     pid_bd_kp: double(0.0, 200.0) = 50.0, "pid.bd.kp";
     pid_bd_tn: double(0.0, 200.0) = 0.0, "pid.bd.tn";
     pid_bd_tv: double(0.0, 200.0) = 20.0, "pid.bd.tv";
 
-    // === Brewing ===
     brew_mode: choice(BrewMode) = BrewMode::Manual, "brew.mode";
     brew_by_time_enabled: bool = false, "brew.by_time.enabled";
     brew_by_time_target_time: double(1.0, 120.0) = 25.0, "brew.by_time.target_time";
@@ -395,7 +391,6 @@ define_params! {
     display_heating_logo: bool = true, "display.heating_logo";
     display_pid_off_logo: bool = true, "display.pid_off_logo";
 
-    // === LEDs and sensors shown under hardware ===
     hardware_leds_status_enabled: bool = false, "hardware.leds.status.enabled", reboot = true;
     hardware_leds_status_inverted: bool = false, "hardware.leds.status.inverted", reboot = true;
     hardware_leds_brew_enabled: bool = false, "hardware.leds.brew.enabled", reboot = true;
@@ -403,24 +398,20 @@ define_params! {
     hardware_leds_steam_enabled: bool = false, "hardware.leds.steam.enabled", reboot = true;
     hardware_leds_steam_inverted: bool = false, "hardware.leds.steam.inverted", reboot = true;
 
-    // === Display ===
     display_template: choice(DisplayTemplate) = DisplayTemplate::Standard, "display.template";
     display_inverted: bool = false, "display.inverted", reboot = true;
     display_language: choice(Language) = Language::English, "display.language";
     display_blinking_delta: double(0.2, 10.0) = 0.3, "display.blinking.delta";
 
-    // === Backflush and maintenance ===
     backflush_cycles: int(2, 20) = 5, "backflush.cycles";
     backflush_fill_time: double(3.0, 10.0) = 5.0, "backflush.fill_time";
     backflush_flush_time: double(5.0, 20.0) = 10.0, "backflush.flush_time";
     maintenance_backflush_reminder_enabled: bool = true, "maintenance.backflush_reminder.enabled";
     maintenance_backflush_reminder_threshold: int(1, 500) = 50, "maintenance.backflush_reminder.threshold";
 
-    // === Standby ===
     standby_enabled: bool = false, "standby.enabled";
     standby_time: double(1.0, 120.0) = 35.0, "standby.time";
 
-    // === MQTT ===
     mqtt_enabled: bool = false, "mqtt.enabled", reboot = true;
     mqtt_broker: text(64) = "", "mqtt.broker", reboot = true;
     mqtt_port: int(1, 65535) = 1883, "mqtt.port", reboot = true;
@@ -430,7 +421,6 @@ define_params! {
     mqtt_hassio_enabled: bool = false, "mqtt.hassio.enabled", reboot = true;
     mqtt_hassio_prefix: text(24) = "homeassistant", "mqtt.hassio.prefix", reboot = true;
 
-    // === System ===
     system_hostname: text(32) = "silvia", "system.hostname", reboot = true;
     system_offline_mode: bool = false, "system.offline_mode", reboot = true;
     system_log_level: choice(LogLevel) = LogLevel::Info, "system.log_level";
@@ -441,17 +431,14 @@ define_params! {
     system_wifi_password: secret(64) = "", "system.wifi.password", reboot = true;
     system_timing_debug_enabled: bool = false, "system.timing_debug.enabled";
 
-    // === OLED ===
     hardware_oled_enabled: bool = true, "hardware.oled.enabled", reboot = true;
     hardware_oled_type: choice(OledType) = OledType::Ssd1306, "hardware.oled.type", reboot = true;
     hardware_oled_address: choice(OledAddress) = OledAddress::X3C, "hardware.oled.address", reboot = true;
 
-    // === Relays ===
     hardware_relays_heater_trigger_type: choice(RelayTrigger) = RelayTrigger::High, "hardware.relays.heater.trigger_type", reboot = true;
     hardware_relays_valve_trigger_type: choice(RelayTrigger) = RelayTrigger::High, "hardware.relays.valve.trigger_type", reboot = true;
     hardware_relays_pump_trigger_type: choice(RelayTrigger) = RelayTrigger::High, "hardware.relays.pump.trigger_type", reboot = true;
 
-    // === Switches ===
     hardware_switches_brew_enabled: bool = false, "hardware.switches.brew.enabled", reboot = true;
     hardware_switches_brew_type: choice(SwitchType) = SwitchType::Toggle, "hardware.switches.brew.type", reboot = true;
     hardware_switches_brew_mode: choice(SwitchMode) = SwitchMode::NormallyOpen, "hardware.switches.brew.mode", reboot = true;
@@ -465,7 +452,6 @@ define_params! {
     hardware_switches_hot_water_type: choice(SwitchType) = SwitchType::Toggle, "hardware.switches.hot_water.type", reboot = true;
     hardware_switches_hot_water_mode: choice(SwitchMode) = SwitchMode::NormallyOpen, "hardware.switches.hot_water.mode", reboot = true;
 
-    // === Sensors ===
     hardware_sensors_temperature_type: choice(TempSensorType) = TempSensorType::Tsic306, "hardware.sensors.temperature.type", reboot = true;
     hardware_sensors_pressure_enabled: bool = false, "hardware.sensors.pressure.enabled", reboot = true;
     hardware_sensors_watertank_enabled: bool = false, "hardware.sensors.watertank.enabled", reboot = true;

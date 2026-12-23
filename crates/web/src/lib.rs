@@ -188,8 +188,6 @@ impl<'b, B: Backend> Api<'b, B> {
     }
 }
 
-// --- bodies -----------------------------------------------------------------------
-
 /// A JSON body generated on demand, without buffering it whole: rendered once to count
 /// its length, then streamed in windows. Each window renders the body up to the
 /// window's end and stops there, so a 21 KB body costs about three full renders and a
@@ -359,8 +357,6 @@ impl Content for Bytes {
     }
 }
 
-// --- authentication -------------------------------------------------------------------
-
 /// Checks HTTP basic auth against the configured credentials.
 pub fn authorized(cfg: &Config, header: Option<&str>) -> bool {
     if !cfg.system_auth_enabled {
@@ -410,8 +406,6 @@ fn base64_decode<'b>(s: &str, out: &'b mut [u8]) -> Option<&'b str> {
     core::str::from_utf8(&out[..n]).ok()
 }
 
-// --- server-sent events -----------------------------------------------------------
-
 struct Events<'b, B> {
     backend: &'b B,
     /// `?metrics=1`: send only the health counters each interval, no temperatures.
@@ -452,8 +446,6 @@ impl<B: Backend> EventSource for Events<'_, B> {
         }
     }
 }
-
-// --- routing ----------------------------------------------------------------------
 
 impl<B: Backend> PathRouterService for Api<'_, B> {
     async fn call_path_router_service<R: Read, W: ResponseWriter<Error = R::Error>>(

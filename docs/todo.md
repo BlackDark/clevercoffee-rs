@@ -4,7 +4,7 @@ Ordered by value. Remove an item when it lands.
 
 ## Needs the bench
 
-- Heap and stack with a Bluetooth scale connected (`full`, two home-network workers); the other images are in docs/firmware.md. Then move part of `full`'s main stack (22 KB never used without a scale) to the heap.
+- Heap and stack with a Bluetooth scale connected (`full`, two home-network workers); the other images are in docs/firmware.md. Then move part of `full`'s main stack (about 20 KB never used without a scale, docs/firmware.md) to the heap.
 - Control-loop worst case with `system.timing_debug.enabled` during a BLE scale connect (a firmware upload: 50 ms, docs/firmware.md).
 - TSIC on a machine: the bench ran 10 min plus an HTTP burst without a parity or framing error; confirm next to the heater and pump relays, and with a long cable. About one frame in 120 ends in an RMT `ReceiverError` (the log line names it); find the cause.
 - DS18B20 on the bench: about 2 % of readings fail their CRC at idle (34 per 10 min over a 4 h soak, evenly spread; none were logged on 2026-10-23). Check the 4.7 kΩ pull-up and wire length, then the bit timing under the network load of the listener build.
@@ -21,11 +21,10 @@ Ordered by value. Remove an item when it lands.
 
 - Rotary encoder (GPIO 3/4/5) as an optional feature: menu navigation on the display.
 - Zero-crossing input (GPIO 18) for phase-controlled pump pressure profiling.
-- Observability endpoints behind a feature: `/api/metrics` (heap, loop timing, WiFi, uptime), `/api/logs` (ring buffer).
 - Shared API types with `ts-rs`: generate the UI's TypeScript types from `cc-api`.
 - Bootloader rollback: build with an ESP-IDF bootloader that has rollback enabled; the firmware already confirms images at boot.
 - ESP32-S3 and C6 boards: chip features exist in `firmware/Cargo.toml`, pins need a per-board table.
-- Web UI: drop the remaining C++-era fields the firmware does not send; size budget once it moves to Svelte (agent-presets `stack/embedded-ui.md`).
+- Web UI: drop the remaining C++-era fields the firmware does not send; size budget (agent-presets `stack/embedded-ui.md`).
 
 ## Display
 

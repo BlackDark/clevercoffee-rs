@@ -11,12 +11,9 @@ fn now_ms() -> u64 {
     Instant::now().as_millis()
 }
 
-/// A reading older than this counts as missing (the machine then reports a sensor
-/// error after its own timeout).
+/// More bad TSIC frames in a row than this is a sensor fault.
 const FAULT_AFTER_ERRORS: u32 = 10;
 
-// --- TSIC 306 (ZACwire) -------------------------------------------------------------
-//
 // The sensor sends a 20-bit frame every 100 ms. The RMT peripheral measures the pulse
 // lengths in hardware at 1 µs, so interrupt latency cannot disturb the bit timing (a
 // GPIO interrupt did, and lost a quarter of the frames); `cc_tsic` decodes the pulses.
@@ -126,8 +123,6 @@ pub async fn tsic_task(mut channel: esp_hal::rmt::RxChannel<'static, esp_hal::As
     }
 }
 
-// --- DS18B20 (1-Wire) ---------------------------------------------------------------
-
 /// Bit slots must not be interrupted; each lasts at most 70 µs.
 struct Critical;
 
@@ -181,8 +176,6 @@ pub async fn ds18b20_task(pin: Flex<'static>) -> ! {
         }
     }
 }
-
-// --- HX711 scale --------------------------------------------------------------------
 
 #[cfg(feature = "hx711-scale")]
 mod hx711 {
@@ -243,8 +236,6 @@ mod hx711 {
 
 #[cfg(feature = "hx711-scale")]
 pub use hx711::{dual as hx711_dual_task, single as hx711_single_task};
-
-// --- ABP2 pressure ------------------------------------------------------------------
 
 #[cfg(feature = "pressure")]
 #[embassy_executor::task]

@@ -557,8 +557,6 @@ impl Machine {
         }
     }
 
-    // --- sensors -------------------------------------------------------------
-
     fn read_sensors(&mut self, cfg: &mut Config, inp: &Inputs, ev: &mut Events) {
         let now = inp.now_ms;
         if let Some(t) = inp.temperature {
@@ -599,8 +597,6 @@ impl Machine {
             self.pressure_filtered = Some(p * 0.3 + self.pressure_filtered.unwrap_or(0.0) * 0.7);
         }
     }
-
-    // --- switches ------------------------------------------------------------
 
     fn activity(&mut self, cfg: &Config) {
         self.standby.reset(cfg, self.now_ms);
@@ -772,8 +768,6 @@ impl Machine {
             self.standby.expire();
         }
     }
-
-    // --- state machine ----------------------------------------------------------
 
     fn elapsed(&self) -> u64 {
         self.now_ms.saturating_sub(self.state_since_ms)
@@ -1102,8 +1096,6 @@ impl Machine {
         }
     }
 
-    // --- temperature control ------------------------------------------------------
-
     fn regular_tunings(cfg: &Config) -> Tunings {
         let p = if cfg.pid_use_ponm {
             Proportional::OnMeasurement
@@ -1167,8 +1159,6 @@ impl Machine {
             self.pid.set_output(0.0);
         }
     }
-
-    // --- outputs ------------------------------------------------------------------
 
     fn compute_outputs(&self, cfg: &Config, inp: &Inputs) -> Outputs {
         let s = self.state;

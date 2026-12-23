@@ -108,5 +108,5 @@ pub enum RestartKind {
     WifiReset,
 }
 
-/// Lowest free heap seen (sampled every 10 s by the main task).
+/// The allocator's lowest free heap, copied here every 10 s by the main task.
 pub static MIN_FREE_HEAP: core::sync::atomic::AtomicU32 = core::sync::atomic::AtomicU32::new(u32::MAX);

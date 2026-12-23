@@ -36,8 +36,6 @@ check: host-check firmware-lint ui-check
 # Host crates: format, clippy, tests.
 host-check: fmt-check lint test vendor-test
 
-# --- host ---------------------------------------------------------------------------
-
 # Formats host crates and firmware.
 fmt:
     cargo fmt --all
@@ -63,8 +61,6 @@ vendor-test:
 screens:
     cargo run -q -p screens -- target/screens
     @echo "open target/screens/index.html"
-
-# --- firmware -----------------------------------------------------------------------
 
 _features p=profile:
     @case "{{ p }}" in \
@@ -164,8 +160,6 @@ provision *args:
 erase:
     espflash erase-flash --chip esp32
 
-# --- web UI -------------------------------------------------------------------------
-
 # Builds the UI the firmware embeds.
 ui:
     cd ui && pnpm install --frozen-lockfile && pnpm --filter @clevercoffee/frontend build
@@ -178,8 +172,6 @@ ui-check:
 # UI against the mock API (no device needed).
 ui-dev:
     cd ui && pnpm dev
-
-# --- bench --------------------------------------------------------------------------
 
 # Bench profile (docs/bench.md) plus WiFi, applied at next boot.
 bench-provision ssid=env("WIFI_SSID", "") password=env("WIFI_PASS", ""):

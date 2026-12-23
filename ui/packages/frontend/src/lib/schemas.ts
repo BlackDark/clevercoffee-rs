@@ -95,6 +95,8 @@ export const ServerParametersSchema = z.array(
       z.literal(6),
     ]),
     value: z.union([z.string(), z.number(), z.boolean()]),
+    // Sent only for settings that are read at boot.
+    requiresReboot: z.optional(z.boolean()),
     min: z.nullish(z.number()),
     max: z.nullish(z.number()),
     options: z.optional(

@@ -23,6 +23,7 @@ export interface ServerParameter {
   min?: number;
   max?: number;
   options?: ParameterOption[];
+  requiresReboot?: boolean;
 }
 
 export interface ParameterTemplate {
@@ -33,6 +34,7 @@ export interface ParameterTemplate {
   defaultValue: string | number | boolean;
   options?: ParameterOption[];
   requiredParameters?: Record<string, string | number | boolean>;
+  requiresReboot?: boolean;
 }
 
 export interface Parameter extends ParameterTemplate {

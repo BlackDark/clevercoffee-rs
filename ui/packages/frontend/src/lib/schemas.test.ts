@@ -102,4 +102,13 @@ describe("parameter wire format", () => {
       ]),
     ).toHaveLength(2);
   });
+
+  it("keeps the device's requiresReboot flag", async () => {
+    const { ServerParametersSchema } = await import("./schemas");
+    expect(
+      ServerParametersSchema.parse([
+        { name: "mqtt.port", type: 0, value: 1883, requiresReboot: true },
+      ])[0],
+    ).toMatchObject({ requiresReboot: true });
+  });
 });

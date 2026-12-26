@@ -40,8 +40,8 @@
     "@inlang/paraglide-js": "3.5.1",
     "@inlang/plugin-m-function-matcher": "2.4.6",
     "@inlang/plugin-message-format": "4.6.4",
-    "@playwright/test": "1.66.0",
-    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "@playwright/test": "1.66.1",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/svelte": "5.4.2",
     "@types/node": "26.6.12",
@@ -51,9 +51,9 @@
     "prettier-plugin-svelte": "4.2.0",
     "rollup-plugin-gzip": "4.2.3",
     "shadcn-svelte": "1.8.2",
-    "svelte-check": "4.8.1",
+    "svelte-check": "4.8.2",
     "typescript": "6.0.3",
-    "vite": "8.4.4",
+    "vite": "8.4.5",
     "vitest": "5.1.2"
   }
 }

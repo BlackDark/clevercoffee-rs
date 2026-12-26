@@ -23,12 +23,12 @@
     "check:types:ts6": "svelte-check --tsconfig ./tsconfig.app.json --fail-on-warnings"
   },
   "dependencies": {
-    "@lucide/svelte": "1.94.0",
+    "@lucide/svelte": "1.96.0",
     "@tailwindcss/vite": "4.3.5",
-    "@tanstack/svelte-query": "6.4.10",
-    "bits-ui": "2.24.1",
+    "@tanstack/svelte-query": "6.4.12",
+    "bits-ui": "2.24.3",
     "cn": "0.5.2",
-    "svelte": "5.61.1",
+    "svelte": "5.63.0",
     "svelte-sonner": "1.2.3",
     "tailwind-variants": "4.1.0",
     "tailwindcss": "4.3.5",

@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.3.3](https://github.com/BlackDark/clevercoffee-rs/compare/v2.3.2...v2.3.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps:** update rust crate tokio to v1.55.0 ([#262](https://github.com/BlackDark/clevercoffee-rs/issues/262)) ([24c7511](https://github.com/BlackDark/clevercoffee-rs/commit/24c75112100c35e001ab0294b574e89194e2fc7a))
+* **mock-server:** serve the built UI ([#255](https://github.com/BlackDark/clevercoffee-rs/issues/255)) ([e0940f4](https://github.com/BlackDark/clevercoffee-rs/commit/e0940f4e4345a913b14dbd1b2af56d551477703e))
+* **ui:** take the reboot flag from the device ([#256](https://github.com/BlackDark/clevercoffee-rs/issues/256)) ([d2a6203](https://github.com/BlackDark/clevercoffee-rs/commit/d2a620388c45ffcf10a32a2dc10f9bbfaab785cf))
+
+
+### Documentation
+
+* fix stale docs and remove redundant comments ([#254](https://github.com/BlackDark/clevercoffee-rs/issues/254)) ([4ddd760](https://github.com/BlackDark/clevercoffee-rs/commit/4ddd760d5497f31cb26e912fb09d53f169641a83))
+
 ## [2.3.2](https://github.com/BlackDark/clevercoffee-rs/compare/v2.3.1...v2.3.2) (2026-12-22)
 
 

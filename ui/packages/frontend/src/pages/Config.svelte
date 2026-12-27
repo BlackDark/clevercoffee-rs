@@ -205,10 +205,12 @@
             aria-level={2}
           >
             <span
-              class="section-icon"
-              class:purple={/pid|mqtt/i.test(group.key)}
-              class:amber={/power|relay|switch/i.test(group.key)}
-              class:teal={/brew|water|maintenance|scale/i.test(group.key)}
+              class={[
+                "section-icon",
+                /pid|mqtt/i.test(group.key) ? "purple" : "",
+                /power|relay|switch/i.test(group.key) ? "amber" : "",
+                /brew|water|maintenance|scale/i.test(group.key) ? "teal" : "",
+              ]}
             >
               <Settings2 size={19} />
             </span>{group.label()}
@@ -221,8 +223,7 @@
           </Card.Action>
         </Card.Header><Card.Content>
           <div class="parameter-grid">
-            {#each group.items as parameter (parameter.name)}{@const enabled =
-                areRequiredParametersMet(parameter, parameters)}
+            {#each group.items as parameter (parameter.name)}
               <div class="parameter-row">
                 <div class="parameter-label">
                   <Label
@@ -245,7 +246,7 @@
                     />{/if}
                 </div>
                 <div class="parameter-control">
-                  {#if !enabled}<ParameterHint
+                  {#if !areRequiredParametersMet(parameter, parameters)}<ParameterHint
                       id={`disabled-${parameter.name}`}
                       unavailable
                       text={getMissingRequiredParametersMessage(

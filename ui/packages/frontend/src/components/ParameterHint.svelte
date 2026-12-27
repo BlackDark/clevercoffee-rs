@@ -11,10 +11,7 @@
 </script>
 
 <Tooltip.Root>
-  <span
-    class="parameter-hint"
-    class:unavailable
-  >
+  <span class={["parameter-hint", unavailable ? "unavailable" : ""]}>
     <Tooltip.Trigger
       type="button"
       aria-label={unavailable ? m.param_disabled() : m.param_help()}

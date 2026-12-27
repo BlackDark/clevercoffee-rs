@@ -125,9 +125,7 @@
         <Activity size={20} />{m.home_machine_status()}
       </Card.Title><Card.Action>
         <Badge variant="secondary">
-          <span
-            class="status-dot"
-            class:offline={stream !== "live"}
+          <span class={["status-dot", stream !== "live" ? "offline" : ""]}
           ></span>{streamText[stream]()}
         </Badge>
       </Card.Action>

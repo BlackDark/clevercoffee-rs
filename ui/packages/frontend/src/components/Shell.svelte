@@ -100,18 +100,26 @@
 
 {#snippet navLinks()}
   {#each links as link}
-    {@const active =
-      link.href === "/"
-        ? route === "/"
-        : route.startsWith(link.href.split("/").slice(0, 2).join("/"))}
     <Button
       variant="ghost"
       href={`#${link.href}`}
       class={[
         "max-md:w-full max-md:justify-start",
-        active ? "text-foreground" : "text-muted-foreground",
+        (
+          link.href === "/"
+            ? route === "/"
+            : route.startsWith(link.href.split("/").slice(0, 2).join("/"))
+        )
+          ? "text-foreground"
+          : "text-muted-foreground",
       ]}
-      aria-current={active ? "page" : undefined}
+      aria-current={(
+        link.href === "/"
+          ? route === "/"
+          : route.startsWith(link.href.split("/").slice(0, 2).join("/"))
+      )
+        ? "page"
+        : undefined}
       onclick={() => {
         menuOpen = false;
       }}
@@ -156,9 +164,7 @@
         class="connection-status"
         aria-label={m.shell_device_connection()}
       >
-        <span
-          class="status-dot"
-          class:offline={machine.status.isError}
+        <span class={["status-dot", machine.status.isError ? "offline" : ""]}
         ></span>{machine.status.isPending
           ? m.shell_connecting()
           : machine.status.isError

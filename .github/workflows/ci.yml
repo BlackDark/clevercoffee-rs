@@ -35,6 +35,8 @@ jobs:
       ui: ${{ steps.areas.outputs.ui }}
       firmware: ${{ steps.areas.outputs.firmware }}
       lint: ${{ steps.areas.outputs.lint }}
+      workflows: ${{ steps.areas.outputs.workflows }}
+      renovate: ${{ steps.areas.outputs.renovate }}
       sha: ${{ steps.commit.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,14 +48,15 @@ jobs:
       - id: areas
         run: |
           if [ "$GITHUB_EVENT_NAME" != pull_request ]; then
-            { echo "host=true"; echo "ui=true"; echo "firmware=true"; echo "lint=true"; } >> "$GITHUB_OUTPUT"
+            { echo "host=true"; echo "ui=true"; echo "firmware=true"; echo "lint=true"; echo "workflows=true"; echo "renovate=true"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git diff --no-renames --name-only -z HEAD^1 HEAD > "$RUNNER_TEMP/changed-paths"
           host=false
           ui=false
           firmware=false
-          lint=false
+          workflows=false
+          renovate=false
           while IFS= read -r -d '' path; do
             case "$path" in
               .github/workflows/ci.yml) host=true; ui=true; firmware=true ;;
@@ -67,13 +70,17 @@ jobs:
             case "$path" in
               ui/* | mise.toml | justfile | .config/mise* | mise/* | .mise/* | mise.lock) ui=true; firmware=true ;;
             esac
-            case "$path" in
-              .github/* | renovate.json | renovate.json5 | mise.toml | .mise.toml | mise.lock | .mise.lock | .config/mise* | mise/* | .mise/*) lint=true ;;
+            case "$path" in # lint tools read only these
+              .github/workflows/ci.yml) workflows=true renovate=true ;; # pins lint.yml, which pins the validator
+              .github/workflows/* | .github/actions/* | .github/actionlint.yaml | .github/actionlint.yml | .github/zizmor.yml | .github/zizmor.yaml | zizmor.yml | zizmor.yaml) workflows=true ;;
+              renovate.json | renovate.json5 | renovate.jsonc | .renovaterc | .renovaterc.json | .renovaterc.json5 | .renovaterc.jsonc | .github/renovate.json | .github/renovate.json5 | .github/renovate.jsonc) renovate=true ;;
             esac
           done < "$RUNNER_TEMP/changed-paths"
           # Firmware consumes the UI artifact.
           if [ "$firmware" = true ]; then ui=true; fi
-          { echo "host=$host"; echo "ui=$ui"; echo "firmware=$firmware"; echo "lint=$lint"; } >> "$GITHUB_OUTPUT"
+          lint=false
+          if [ "$workflows" = true ] || [ "$renovate" = true ]; then lint=true; fi
+          { echo "host=$host"; echo "ui=$ui"; echo "firmware=$firmware"; echo "lint=$lint"; echo "workflows=$workflows"; echo "renovate=$renovate"; } >> "$GITHUB_OUTPUT"
 
   host:
     needs: changes
@@ -188,16 +195,25 @@ jobs:
   lint:
     needs: changes
     if: needs.changes.outputs.lint == 'true'
-    uses: BlackDark/agent-presets/.github/workflows/lint.yml@dacb535a670fe996ce68f2b6f780e9f22e3ad1ca # v1.3.0
+    uses: BlackDark/agent-presets/.github/workflows/lint.yml@36d50b127f487b86ecc51694d66b6dc139c02a70 # v1.7.0
     with:
       ref: ${{ needs.changes.outputs.sha }}
+      actionlint: ${{ needs.changes.outputs.workflows == 'true' }}
+      zizmor: ${{ needs.changes.outputs.workflows == 'true' }}
+      renovate: ${{ needs.changes.outputs.renovate == 'true' }}
 
-  # The one required check. A skipped area is green; failure or cancellation is not.
   check:
     if: always()
     needs: [changes, host, ui, firmware, lint]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      # lint.yml compares this step: the same in every repo, change what `changes` outputs instead.
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -e '(.changes.outputs // {}) as $want
+            | length > 0 and all(to_entries[]; .value.result == "success"
+                or (.value.result == "skipped" and $want[.key] == "false"))' <<< "$NEEDS" > /dev/null || {
+            echo "::error::draft PR, a job failed, or a job was skipped that changes did not deselect"
+            jq 'map_values(.result)' <<< "$NEEDS"; exit 1; }
